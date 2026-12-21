@@ -1,0 +1,296 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/services/api";
+
+type ReelProduct = {
+  catalogItem?: { id: string; name?: string; imageUrl?: string | null } | null;
+};
+type SupplierReel = {
+  id: string;
+  title: string;
+  videoUrl: string;
+  durationSeconds: number;
+  organization: {
+    id: string;
+    name: string;
+    verificationStatus?: string;
+    businessMedia?: { url: string }[];
+  };
+  products?: ReelProduct[];
+};
+type FeedResponse = { items?: SupplierReel[]; total?: number };
+
+function getViewerKey() {
+  const keyName = "sg_reel_viewer_key";
+  let key = window.localStorage.getItem(keyName);
+  if (!key) {
+    key = `buyer-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+    window.localStorage.setItem(keyName, key);
+  }
+  return key;
+}
+
+export default function ViralTrendsReels() {
+  const router = useRouter();
+  const [reels, setReels] = useState<SupplierReel[]>([]);
+  const [total, setTotal] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [dragStart, setDragStart] = useState<number | null>(null);
+
+  const track = useCallback(async (reelId: string, eventType: "IMPRESSION" | "VIEW" | "CLICK", watchSeconds = 0) => {
+    try {
+      const viewerKey = getViewerKey();
+      const eventKey = `${viewerKey}-${reelId}-${eventType}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      await api.post(`/reels/${encodeURIComponent(reelId)}/events`, { eventKey, viewerKey, eventType, watchSeconds });
+    } catch {
+      // Analytics must never interrupt playback.
+    }
+  }, []);
+
+  const loadReels = useCallback(async () => {
+    setLoading(true);
+    try {
+      const viewerKey = getViewerKey();
+      const seed = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const result = await api.get<FeedResponse>(`/reels/feed?limit=5&seed=${encodeURIComponent(seed)}&viewerKey=${encodeURIComponent(viewerKey)}`);
+      const items = Array.isArray(result?.items) ? result.items : [];
+      setReels(items);
+      setTotal(Number(result?.total || 0));
+      setActiveIndex(items.length > 1 ? 1 : 0);
+    } catch {
+      setReels([]);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadReels(); }, [loadReels]);
+
+  useEffect(() => {
+    const reel = reels[activeIndex];
+    if (!reel || viewerOpen) return;
+    void track(reel.id, "IMPRESSION");
+    const timer = window.setTimeout(() => { void track(reel.id, "VIEW", 3); }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [reels, activeIndex, viewerOpen, track]);
+
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = oldOverflow; };
+  }, [viewerOpen]);
+
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const active = reels[viewerIndex];
+    if (!active) return;
+    void track(active.id, "IMPRESSION");
+    const timer = window.setTimeout(() => { void track(active.id, "VIEW", 3); }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [viewerOpen, viewerIndex, reels, track]);
+
+  const openSupplier = (reel: SupplierReel) => {
+    void track(reel.id, "CLICK");
+    const productId = reel.products?.find((item) => item.catalogItem?.id)?.catalogItem?.id;
+    const guestSuffix = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("guest") === "1" ? "?guest=1" : "";
+    if (productId) {
+      router.push(`/buyer/products/${encodeURIComponent(productId)}${guestSuffix}`);
+      return;
+    }
+    router.push(`/buyer/supplier/${encodeURIComponent(reel.organization.id)}${guestSuffix}`);
+  };
+
+  const move = (direction: -1 | 1) => {
+    if (reels.length < 2) return;
+    setActiveIndex((current) => (current + direction + reels.length) % reels.length);
+  };
+
+  const visibleCards = useMemo(() => {
+    if (!reels.length) return [];
+    const count = Math.min(3, reels.length);
+    return Array.from({ length: count }, (_, slot) => {
+      const offset = count === 1 ? 0 : count === 2 ? slot : slot - 1;
+      return { reel: reels[(activeIndex + offset + reels.length) % reels.length], offset };
+    });
+  }, [reels, activeIndex]);
+
+  return (
+    <>
+      <section className="sg-viral-section" aria-label="Viral supplier trends">
+        <div className="sg-viral-heading">
+          <div className="sg-viral-title-wrap">
+            <h2><span>Viral</span> Trends</h2>
+            <p>Discover what’s trending in fashion this week</p>
+          </div>
+          <button className="sg-viral-watch" type="button" disabled={reels.length === 0} onClick={() => { setViewerIndex(activeIndex); setViewerOpen(true); }}>
+            <span className="sg-viral-play">▶</span> Watch All <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div
+          className="sg-viral-deck"
+          onTouchStart={(event) => setDragStart(event.touches[0]?.clientX ?? null)}
+          onTouchEnd={(event) => {
+            if (dragStart === null) return;
+            const delta = event.changedTouches[0].clientX - dragStart;
+            if (Math.abs(delta) > 38) move(delta < 0 ? 1 : -1);
+            setDragStart(null);
+          }}
+          onPointerDown={(event) => { if (event.pointerType === "mouse") setDragStart(event.clientX); }}
+          onPointerUp={(event) => {
+            if (dragStart === null) return;
+            const delta = event.clientX - dragStart;
+            if (Math.abs(delta) > 38) move(delta < 0 ? 1 : -1);
+            setDragStart(null);
+          }}
+        >
+          {reels.length > 0 ? visibleCards.map(({ reel, offset }) => {
+            const logo = reel.organization.businessMedia?.[0]?.url;
+            const side = offset !== 0;
+            return (
+              <article
+                key={reel.id}
+                className={`sg-viral-card ${side ? "is-side" : "is-active"} ${offset < 0 ? "is-left" : offset > 0 ? "is-right" : ""}`}
+                onClick={() => side ? move(offset < 0 ? -1 : 1) : openSupplier(reel)}
+                aria-label={`${reel.title} by ${reel.organization.name}`}
+              >
+                <video
+                  src={reel.videoUrl}
+                  muted
+                  loop
+                  playsInline
+                  autoPlay={!side}
+                  preload={side ? "metadata" : "auto"}
+                  poster={logo || undefined}
+                />
+                <div className="sg-viral-shade" />
+                <div className="sg-viral-card-top">
+                  <span className="sg-viral-shared">▶ Most Shared</span>
+                  {reel.organization.verificationStatus === "APPROVED" && <span className="sg-viral-verified">✓ Verified</span>}
+                </div>
+                <div className="sg-viral-card-bottom">
+                  <strong>{reel.title}</strong>
+                  <span className="sg-viral-supplier">
+                    {logo ? <img src={logo} alt="" /> : <span className="sg-viral-logo-fallback">S</span>}
+                    {reel.products?.length ? `${reel.products.length} looks · ` : ""}{reel.organization.name}
+                  </span>
+                  <button type="button" className="sg-viral-shop" onClick={(event) => { event.stopPropagation(); openSupplier(reel); }}>
+                    {reel.products?.some((item) => item.catalogItem?.id) ? "View Product" : "View Supplier"} <span>→</span>
+                  </button>
+                </div>
+              </article>
+            );
+          }) : (
+            <div className="sg-viral-empty-deck" aria-live="polite">
+              <div className="sg-viral-empty-card sg-viral-empty-left"><span>New season</span><strong>Fashion finds</strong></div>
+              <div className="sg-viral-empty-card sg-viral-empty-right"><span>Supplier stories</span><strong>Behind the craft</strong></div>
+              <div className="sg-viral-empty-card sg-viral-empty-active">
+                <div className="sg-viral-empty-top"><span>▶ Supplier Reels</span><span>✦ STITCHGRID</span></div>
+                <div className="sg-viral-empty-copy">
+                  <span className="sg-viral-empty-play">▶</span>
+                  <strong>{loading ? "Loading supplier trends..." : "Discover supplier stories"}</strong>
+                  <small>{loading ? "Finding approved supplier videos" : "Approved supplier videos will appear here"}</small>
+                </div>
+                <span className="sg-viral-empty-bottom">Fashion • Fabrics • Manufacturing</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="sg-viral-footer">
+          <div className="sg-viral-dots">
+            {reels.slice(0, 5).map((reel, index) => <button key={reel.id} type="button" aria-label={`Show trend ${index + 1}`} className={index === activeIndex ? "active" : ""} onClick={() => setActiveIndex(index)} />)}
+          </div>
+          <span>{total} approved supplier {total === 1 ? "reel" : "reels"}</span>
+        </div>
+      </section>
+
+      {viewerOpen && (
+        <div className="sg-viral-viewer" role="dialog" aria-modal="true" aria-label="Supplier reels">
+          <button className="sg-viral-close" type="button" onClick={() => setViewerOpen(false)} aria-label="Close reels">×</button>
+          <button className="sg-viral-mute" type="button" onClick={() => setMuted((value) => !value)}>{muted ? "Sound off" : "Sound on"}</button>
+          <div className="sg-viral-viewer-list" onScroll={(event) => {
+            const node = event.currentTarget;
+            const next = Math.round(node.scrollTop / node.clientHeight);
+            if (next !== viewerIndex) setViewerIndex(Math.max(0, Math.min(reels.length - 1, next)));
+          }}>
+            {reels.map((reel, index) => (
+              <div className="sg-viral-viewer-slide" key={reel.id}>
+                <video src={reel.videoUrl} muted={muted} loop playsInline autoPlay={index === viewerIndex} preload={Math.abs(index - viewerIndex) <= 1 ? "auto" : "none"} />
+                <div className="sg-viral-shade" />
+                <div className="sg-viral-viewer-info">
+                  <span className="sg-viral-viewer-name">{reel.organization.name}{reel.organization.verificationStatus === "APPROVED" ? "  ✓ Verified" : ""}</span>
+                  <h3>{reel.title}</h3>
+                  <button className="sg-viral-shop" type="button" onClick={() => openSupplier(reel)}>{reel.products?.some((item) => item.catalogItem?.id) ? "View Product" : "View Supplier"} <span>→</span></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <style jsx global>{`
+        .sg-viral-section{width:100%;padding:18px 16px 14px;background:#fff;overflow:hidden}
+        .sg-viral-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 auto 10px;max-width:516px}
+        .sg-viral-title-wrap h2{margin:0;font-size:16px;font-weight:700;color:#17181c;font-style:italic}
+        .sg-viral-title-wrap h2 span{color:#d68b0e}
+        .sg-viral-title-wrap p{margin:4px 0 0;font-size:12px;line-height:1.35;color:#77736d;max-width:190px}
+        .sg-viral-watch{flex-shrink:0;border:1px solid #d8a43b;border-radius:24px;padding:7px 10px;background:#fff;color:#9b690d;font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px}
+        .sg-viral-play{width:17px;height:17px;border-radius:50%;background:#d68b0e;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:8px}
+        .sg-viral-deck{position:relative;max-width:516px;height:365px;margin:0 auto;touch-action:pan-y;user-select:none}
+        .sg-viral-watch:disabled{opacity:.78;cursor:default}
+        .sg-viral-empty-deck{position:relative;max-width:516px;height:365px;margin:0 auto;overflow:hidden}
+        .sg-viral-empty-card{position:absolute;top:8px;width:min(62%,248px);height:340px;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:18px;color:#fff;box-shadow:0 12px 28px rgba(30,24,16,.16)}
+        .sg-viral-empty-left{left:50%;transform:translateX(calc(-50% - 68px)) rotate(-7deg) scale(.88);background:linear-gradient(145deg,#b9a18a,#594d43 58%,#2d2925);opacity:.9}
+        .sg-viral-empty-right{left:50%;transform:translateX(calc(-50% + 68px)) rotate(7deg) scale(.88);background:linear-gradient(145deg,#d6b18a,#7d5b3d 55%,#30251e);opacity:.9}
+        .sg-viral-empty-active{left:50%;transform:translateX(-50%);z-index:2;background:linear-gradient(155deg,#d7c4aa 0%,#8d7862 45%,#29231f 100%);border:1px solid rgba(255,255,255,.8);align-items:center;text-align:center}
+        .sg-viral-empty-top,.sg-viral-empty-bottom{width:100%;display:flex;justify-content:space-between;gap:8px;font-size:9px;font-weight:700;text-shadow:0 1px 3px #000}
+        .sg-viral-empty-copy{display:grid;justify-items:center;gap:10px;text-shadow:0 1px 4px #000}
+        .sg-viral-empty-copy strong{font-size:17px;line-height:1.2}
+        .sg-viral-empty-copy small{font-size:11px;line-height:1.4;max-width:175px;color:rgba(255,255,255,.9)}
+        .sg-viral-empty-play{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#d68b0e;color:white;box-shadow:0 4px 15px rgba(0,0,0,.2)}
+        .sg-viral-card{position:absolute;top:8px;left:50%;width:min(62%,248px);height:340px;transform:translateX(-50%);border-radius:22px;overflow:hidden;background:#292722;box-shadow:0 12px 28px rgba(30,24,16,.2);transition:transform .28s ease,opacity .28s ease;cursor:pointer}
+        .sg-viral-card video,.sg-viral-viewer-slide video{width:100%;height:100%;object-fit:cover;display:block}
+        .sg-viral-card.is-left{transform:translateX(calc(-50% - 68px)) rotate(-7deg) scale(.88);z-index:1;opacity:.9}
+        .sg-viral-card.is-right{transform:translateX(calc(-50% + 68px)) rotate(7deg) scale(.88);z-index:1;opacity:.9}
+        .sg-viral-card.is-active{z-index:3}
+        .sg-viral-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.26),transparent 38%,rgba(0,0,0,.7));pointer-events:none}
+        .sg-viral-card-top{position:absolute;top:12px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px}
+        .sg-viral-shared,.sg-viral-verified{padding:5px 8px;border-radius:20px;background:rgba(30,30,30,.65);color:#fff;font-size:9px;font-weight:700;white-space:nowrap}
+        .sg-viral-verified{background:rgba(70,70,70,.7)}
+        .sg-viral-card-bottom{position:absolute;left:12px;right:12px;bottom:12px;color:#fff;display:grid;gap:8px}
+        .sg-viral-card-bottom>strong{font-size:16px;line-height:1.15;text-shadow:0 1px 3px #000}
+        .sg-viral-supplier{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .sg-viral-supplier img,.sg-viral-logo-fallback{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#f8e0c8;color:#8c5d0b;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+        .sg-viral-shop{border:0;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;padding:8px 10px;font-size:11px;font-weight:700;display:flex;justify-content:center;align-items:center;gap:8px;backdrop-filter:blur(8px)}
+        .sg-viral-footer{max-width:516px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:14px;min-height:20px}
+        .sg-viral-footer>span{font-size:10px;color:#8a857e}
+        .sg-viral-dots{display:flex;align-items:center;gap:6px}
+        .sg-viral-dots button{width:6px;height:6px;padding:0;border:0;border-radius:8px;background:#ddd3c6}
+        .sg-viral-dots button.active{width:22px;background:#d68b0e}
+        .sg-viral-loading{height:340px;max-width:516px;margin:0 auto;border-radius:20px;background:linear-gradient(90deg,#f4f0ea,#fff,#f4f0ea);background-size:200% 100%;animation:sgViralPulse 1.2s infinite}
+        @keyframes sgViralPulse{to{background-position:-200% 0}}
+        .sg-viral-viewer{position:fixed;z-index:99999;inset:0;background:#090909;color:#fff}
+        .sg-viral-viewer-list{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
+        .sg-viral-viewer-slide{position:relative;height:100dvh;scroll-snap-align:start;background:#111}
+        .sg-viral-viewer-info{position:absolute;left:22px;right:22px;bottom:54px;display:grid;gap:12px}
+        .sg-viral-viewer-info h3{margin:0;font-size:22px}
+        .sg-viral-viewer-name{font-size:13px;font-weight:700}
+        .sg-viral-close,.sg-viral-mute{position:absolute;z-index:2;top:18px;border:1px solid rgba(255,255,255,.4);border-radius:30px;background:rgba(0,0,0,.4);color:#fff;padding:7px 12px}
+        .sg-viral-close{right:16px;font-size:25px;line-height:20px}
+        .sg-viral-mute{right:64px;font-size:11px}
+        @media(min-width:768px){.sg-viral-section{display:none}}
+        @media(max-width:360px){.sg-viral-card{width:66%}.sg-viral-card.is-left{transform:translateX(calc(-50% - 54px)) rotate(-7deg) scale(.84)}.sg-viral-card.is-right{transform:translateX(calc(-50% + 54px)) rotate(7deg) scale(.84)}.sg-viral-deck,.sg-viral-empty-deck{height:340px}.sg-viral-card,.sg-viral-empty-card{height:315px}.sg-viral-empty-left{left:50%;transform:translateX(calc(-50% - 54px)) rotate(-7deg) scale(.84)}.sg-viral-empty-right{left:50%;transform:translateX(calc(-50% + 54px)) rotate(7deg) scale(.84)}}
+        @media(prefers-reduced-motion:reduce){.sg-viral-card{transition:none}}
+      `}</style>
+    </>
+  );
+}

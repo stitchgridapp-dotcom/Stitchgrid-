@@ -28,6 +28,7 @@ import {
   PromotionalCarousel,
   TrendingCreatorsSection,
 } from "./HomeCarousels";
+import ViralTrendsReels from "./ViralTrendsReels";
 import { INITIAL_FILTER_STATE, type FilterState, type FilterTab } from "./HomeModals";
 import { BuyerMobileHeader } from "./BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "./BuyerMobileBottomNav";
@@ -1483,6 +1484,8 @@ export default function GuestMarketplace() {
                 onPressViewAll={() => setTrendingAllOpen(true)}
                 onRetry={loadCreators}
               />
+
+              <ViralTrendsReels />
 
               <section className="sg-toolbar-wrap" aria-label="Product sorting and filtering">
                 <div className="sg-toolbar-card">
