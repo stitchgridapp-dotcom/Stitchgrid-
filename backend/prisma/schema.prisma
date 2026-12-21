@@ -1,0 +1,1350 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String               @id @default(cuid())
+  fullName      String
+  email         String?              @unique
+  phone         String?              @unique
+  passwordHash  String
+  emailVerified Boolean              @default(false)
+  phoneVerified Boolean              @default(false)
+  isActive      Boolean              @default(true)
+  isDeleted     Boolean              @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  auditLogs     AuditLog[]
+  memberships   OrganizationMember[]
+  refreshTokens RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  consentRecords ConsentRecord[]
+  consentWithdrawals ConsentWithdrawal[]
+  ageEligibility AgeEligibilityRecord?
+  privacyRequests PrivacyRequest[]
+  grievanceTickets GrievanceTicket[]
+  copyrightReports CopyrightReport[]
+}
+
+model Organization {
+  id                     String                  @id @default(cuid())
+  name                   String
+  legalName              String?
+  businessType           String?
+  taxId                  String?
+  address                String?
+  city                   String?
+  serviceableRegions     String?
+  country                String?
+  verificationStatus     VerificationStatus      @default(PENDING)
+  verificationArchivedAt DateTime?
+  gstVerificationStatus  VerificationStatus      @default(PENDING)
+  gstVerifiedAt          DateTime?
+  stateCode              String?                 @db.VarChar(10)
+  copyrightStrikeCount   Int                     @default(0)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  businessMedia          BusinessMedia[]
+  productFavorites       BuyerProductFavorite[]
+  cartItems              CartItem[]
+  productReviews         CatalogItemReview[]
+  members                OrganizationMember[]
+  buyerOrders            PurchaseOrder[]         @relation("BuyerOrganization")
+  supplierOrders         PurchaseOrder[]         @relation("SupplierOrganization")
+  quotes                 Quotation[]
+  rfqs                   Rfq[]
+  rfqSubmissionGroups    RfqSubmissionGroup[]
+  supplierPaymentProfile SupplierPaymentProfile?
+  supplierProfile        SupplierProfile?
+  supplierReels          SupplierReel[]
+  supplierTestimonials   SupplierTestimonial[]
+  trendyCollection       TrendyCollection?
+  grievanceTickets       GrievanceTicket[]
+  returnRequestsAsBuyer  ReturnRequest[]         @relation("ReturnBuyerOrg")
+  returnRequestsAsSupplier ReturnRequest[]       @relation("ReturnSupplierOrg")
+
+  @@index([verificationStatus, createdAt])
+}
+
+model TrendyCollection {
+  id             String                 @id @default(cuid())
+  organizationId String                 @unique
+  name           String                 @db.VarChar(120)
+  description    String?                @db.VarChar(500)
+  imageUrl       String                 @db.VarChar(2000)
+  images         Json?
+  imageNames     Json?
+  productLinks   Json?
+  isActive       Boolean                @default(false)
+  status         TrendyCollectionStatus @default(PENDING)
+  moderationNote String?                @db.VarChar(500)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([status, isActive, updatedAt])
+}
+
+model SupplierReel {
+  id              String                @id @default(cuid())
+  organizationId  String
+  title           String                @db.VarChar(120)
+  videoUrl        String                @db.VarChar(2000)
+  durationSeconds Int
+  status          SupplierReelStatus    @default(PENDING)
+  isActive        Boolean               @default(false)
+  moderationNote  String?               @db.VarChar(500)
+  impressionCount Int                   @default(0)
+  viewCount       Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  organization    Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  events          SupplierReelEvent[]
+  products        SupplierReelProduct[]
+
+  @@index([status, isActive, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([impressionCount, status, isActive])
+}
+
+model SupplierReelProduct {
+  id            String       @id @default(cuid())
+  reelId        String
+  catalogItemId String
+  createdAt     DateTime     @default(now())
+  catalogItem   CatalogItem  @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  reel          SupplierReel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, catalogItemId])
+  @@index([catalogItemId])
+}
+
+model SupplierReelEvent {
+  id           String       @id @default(cuid())
+  eventKey     String       @unique
+  reelId       String
+  viewerKey    String       @db.VarChar(120)
+  eventType    String       @db.VarChar(20)
+  watchSeconds Int          @default(0)
+  createdAt    DateTime     @default(now())
+  reel         SupplierReel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@index([viewerKey, eventType, createdAt])
+  @@index([reelId, eventType, createdAt])
+}
+
+model OrganizationMember {
+  id             String         @id @default(cuid())
+  userId         String
+  organizationId String
+  role           MembershipRole
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId, role])
+  @@index([userId])
+  @@index([organizationId])
+  @@index([role, isActive])
+}
+
+model RefreshToken {
+  id             String          @id @default(cuid())
+  userId         String
+  organizationId String?
+  role           MembershipRole?
+  tokenHash      String          @unique
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model SupplierProfile {
+  id                              String                      @id @default(cuid())
+  organizationId                  String                      @unique
+  description                     String?
+  yearsInBusiness                 Int?
+  productionCapacity              Int?
+  minimumOrderQuantity            Int?
+  fabricMinimumOrderQuantity      Int?
+  sampleDevelopment               Boolean                     @default(false)
+  machineryEquipment              Json?
+  fabricManufacturingCapabilities Json?
+  trimManufacturingCapabilities   Json?
+  verificationStatus              VerificationStatus          @default(PENDING)
+  catalogItems                    CatalogItem[]
+  businessCategories              SupplierBusinessCategory[]
+  capabilities                    SupplierCapability[]
+  categories                      SupplierCategory[]
+  certifications                  SupplierCertification[]
+  organization                    Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workforceResources              SupplierWorkforceResource[]
+}
+
+model SupplierBusinessCategory {
+  id                String          @id @default(cuid())
+  supplierProfileId String
+  category          String          @db.VarChar(40)
+  createdAt         DateTime        @default(now())
+  supplierProfile   SupplierProfile @relation(fields: [supplierProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierProfileId, category])
+  @@index([category])
+}
+
+model SupplierCapability {
+  id                String          @id @default(cuid())
+  supplierProfileId String
+  capabilityGroup   String          @db.VarChar(30)
+  value             String          @db.VarChar(100)
+  createdAt         DateTime        @default(now())
+  supplierProfile   SupplierProfile @relation(fields: [supplierProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierProfileId, capabilityGroup, value])
+  @@index([supplierProfileId, capabilityGroup])
+}
+
+model SupplierWorkforceResource {
+  id                String          @id @default(cuid())
+  supplierProfileId String
+  resource          String          @db.VarChar(100)
+  availability      String          @db.VarChar(20)
+  headcount         Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  supplierProfile   SupplierProfile @relation(fields: [supplierProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierProfileId, resource])
+  @@index([supplierProfileId, availability])
+}
+
+model BusinessMedia {
+  id             String            @id @default(cuid())
+  organizationId String
+  mediaType      BusinessMediaType
+  url            String            @db.VarChar(2000)
+  fileName       String?           @db.VarChar(255)
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, mediaType, sortOrder])
+}
+
+model SupplierCategory {
+  id                String          @id @default(cuid())
+  supplierProfileId String
+  category          String
+  imageUrl          String?         @db.VarChar(2000)
+  supplierProfile   SupplierProfile @relation(fields: [supplierProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierProfileId, category])
+}
+
+model MarketplaceCategory {
+  id            String                   @id @default(cuid())
+  name          String                   @db.VarChar(100)
+  slug          String                   @unique @db.VarChar(120)
+  categoryGroup MarketplaceCategoryGroup
+  imageRef      String                   @db.VarChar(255)
+  displayOrder  Int
+  isActive      Boolean                  @default(true)
+  filterType    String                   @default("SUBCATEGORY") @db.VarChar(30)
+  filterValue   String?                  @db.VarChar(120)
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([categoryGroup, isActive, displayOrder])
+}
+
+model PromotionalBanner {
+  id             String                     @id @default(cuid())
+  slug           String                     @unique @db.VarChar(120)
+  title          String                     @db.VarChar(140)
+  subtitle       String?                    @db.VarChar(220)
+  ctaLabel       String                     @db.VarChar(60)
+  ctaDestination String                     @db.VarChar(240)
+  ctaParams      Json?
+  assetRef       String                     @db.VarChar(255)
+  imageUrl       String?                    @db.VarChar(2000)
+  displayOrder   Int
+  isActive       Boolean                    @default(true)
+  animationType  PromotionalBannerAnimation @default(FADE_SLIDE)
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  @@index([isActive, displayOrder])
+}
+
+model CatalogItem {
+  id                String                  @id @default(cuid())
+  supplierProfileId String
+  name              String
+  description       String?
+  itemType          String
+  businessCategory  String?                 @db.VarChar(40)
+  moq               Int?
+  unitPrice         Decimal?                @db.Decimal(12, 2)
+  maxUnitPrice      Decimal?                @db.Decimal(12, 2)
+  currency          String                  @default("INR")
+  moderationStatus  CatalogModerationStatus @default(PENDING)
+  moderationNote    String?
+  imageUrl          String?                 @db.VarChar(2000)
+  gender            String?                 @db.VarChar(30)
+  material          String?                 @db.VarChar(120)
+  gsm               Int?
+  sizes             String?
+  colors            String?
+  manufacturingType String?                 @db.VarChar(80)
+  customization     Boolean                 @default(false)
+  fabricDetails     Json?
+  trimDetails       Json?
+  productDetails    Json?
+  mrp               Decimal?                @db.Decimal(12, 2)
+  previous30DayLowestPrice Decimal?         @db.Decimal(12, 2)
+  hsnCode           String?                 @db.VarChar(20)
+  gstRate           Decimal?                @db.Decimal(5, 2)
+  gstInclusive      Boolean                 @default(false)
+  countryOfOrigin   String?                 @db.VarChar(100)
+  manufacturerDetails String?
+  importerDetails   String?
+  netQuantity       String?                 @db.VarChar(120)
+  consumerCareDetails String?
+  isSponsored       Boolean                 @default(false)
+  sponsoredLabel    String?                 @db.VarChar(80)
+  returnWindowDays  Int?
+  cancellationAllowed Boolean               @default(true)
+  isActive          Boolean                 @default(true)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  favorites         BuyerProductFavorite[]
+  cartItems         CartItem[]
+  supplierProfile   SupplierProfile         @relation(fields: [supplierProfileId], references: [id], onDelete: Cascade)
+  images            CatalogItemImage[]
+  offer             CatalogItemOffer?
+  priceTiers        CatalogItemPriceTier[]
+  reviews           CatalogItemReview[]
+  rfqItems          RfqItem[]
+  reelLinks         SupplierReelProduct[]
+
+  @@index([supplierProfileId, createdAt])
+  @@index([supplierProfileId, businessCategory])
+}
+
+model CatalogItemPriceTier {
+  id            String      @id @default(cuid())
+  catalogItemId String
+  minQuantity   Int
+  maxQuantity   Int?
+  unitPrice     Decimal     @db.Decimal(12, 2)
+  createdAt     DateTime    @default(now())
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@index([catalogItemId, minQuantity])
+}
+
+model CatalogItemOffer {
+  id            String                   @id @default(cuid())
+  catalogItemId String                   @unique
+  discountType  CatalogOfferDiscountType @default(PERCENTAGE)
+  discountValue Decimal                  @db.Decimal(10, 2)
+  startsAt      DateTime
+  endsAt        DateTime
+  minQuantity   Int?
+  message       String?                  @db.VarChar(180)
+  isActive      Boolean                  @default(true)
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  catalogItem   CatalogItem              @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, startsAt, endsAt])
+}
+
+model CatalogItemImage {
+  id            String      @id @default(cuid())
+  catalogItemId String
+  imageUrl      String      @db.VarChar(2000)
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  catalogItem   CatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@index([catalogItemId, sortOrder])
+}
+
+model CatalogItemReview {
+  id            String       @id @default(cuid())
+  catalogItemId String
+  buyerOrgId    String
+  rating        Int
+  comment       String?
+  photoUrls     Json?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  buyer         Organization @relation(fields: [buyerOrgId], references: [id], onDelete: Cascade)
+  catalogItem   CatalogItem  @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@unique([catalogItemId, buyerOrgId])
+  @@index([catalogItemId, createdAt])
+  @@index([buyerOrgId, createdAt])
+}
+
+model SupplierCertification {
+  id                String              @id @default(cuid())
+  supplierProfileId String
+  name              String              @db.VarChar(180)
+  issuer            String?             @db.VarChar(180)
+  category          String?             @db.VarChar(120)
+  certificateNumber String?             @db.VarChar(120)
+  documentUrl       String?             @db.VarChar(2000)
+  issuedAt          DateTime?
+  expiresAt         DateTime?
+  status            CertificationStatus @default(PENDING)
+  reviewNote        String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  supplierProfile   SupplierProfile     @relation(fields: [supplierProfileId], references: [id], onDelete: Cascade)
+
+  @@index([supplierProfileId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+model CartItem {
+  id                String       @id @default(cuid())
+  buyerOrgId        String
+  catalogItemId     String
+  quantity          Int          @default(1)
+  variantSelections Json?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  buyer             Organization @relation(fields: [buyerOrgId], references: [id], onDelete: Cascade)
+  catalogItem       CatalogItem  @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerOrgId, catalogItemId])
+  @@index([buyerOrgId, updatedAt])
+}
+
+model BuyerProductFavorite {
+  id            String       @id @default(cuid())
+  buyerOrgId    String
+  catalogItemId String
+  createdAt     DateTime     @default(now())
+  buyer         Organization @relation(fields: [buyerOrgId], references: [id], onDelete: Cascade)
+  catalogItem   CatalogItem  @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerOrgId, catalogItemId])
+  @@index([buyerOrgId, createdAt])
+  @@index([catalogItemId])
+}
+
+model RfqSubmissionGroup {
+  id               String       @id @default(cuid())
+  buyerOrgId       String
+  deliveryLocation String?
+  targetDate       DateTime?
+  targetPrice      Decimal?     @db.Decimal(12, 2)
+  instructions     String?
+  createdAt        DateTime     @default(now())
+  rfqs             Rfq[]
+  buyer            Organization @relation(fields: [buyerOrgId], references: [id], onDelete: Cascade)
+
+  @@index([buyerOrgId, createdAt])
+}
+
+model Rfq {
+  id                String              @id @default(cuid())
+  buyerOrgId        String
+  submissionGroupId String?
+  title             String
+  description       String?
+  sampleImageUrl    String?
+  garmentType       String?
+  fabricSpec        String?
+  targetPrice       Decimal?            @db.Decimal(12, 2)
+  targetQuantity    Int
+  targetDate        DateTime?
+  status            RfqStatus           @default(OPEN)
+  isPublic          Boolean             @default(true)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  quotations        Quotation[]
+  buyer             Organization        @relation(fields: [buyerOrgId], references: [id])
+  submissionGroup   RfqSubmissionGroup? @relation(fields: [submissionGroupId], references: [id])
+  invitations       RfqInvitation[]
+  items             RfqItem[]
+
+  @@index([buyerOrgId, status])
+  @@index([submissionGroupId])
+}
+
+model RfqItem {
+  id             String       @id @default(cuid())
+  rfqId          String
+  catalogItemId  String?
+  name           String
+  description    String?
+  specifications String?
+  quantity       Int
+  unit           String       @default("pieces")
+  catalogItem    CatalogItem? @relation(fields: [catalogItemId], references: [id])
+  rfq            Rfq          @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  @@index([catalogItemId])
+}
+
+model RfqInvitation {
+  id            String           @id @default(cuid())
+  rfqId         String
+  supplierOrgId String
+  status        InvitationStatus @default(INVITED)
+  invitedAt     DateTime         @default(now())
+  rfq           Rfq              @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  @@unique([rfqId, supplierOrgId])
+  @@index([supplierOrgId, status])
+}
+
+model Quotation {
+  id             String          @id @default(cuid())
+  rfqId          String
+  supplierOrgId  String
+  buyerOrgId     String
+  totalAmount    Decimal         @db.Decimal(12, 2)
+  currency       String          @default("INR")
+  leadTimeDays   Int
+  sampleCost     Decimal?        @db.Decimal(12, 2)
+  sampleLeadDays Int?
+  moq            Int?
+  validityUntil  DateTime?
+  terms          String?
+  status         QuoteStatus     @default(SUBMITTED)
+  revision       Int             @default(1)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  purchaseOrder  PurchaseOrder?
+  rfq            Rfq             @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  supplier       Organization    @relation(fields: [supplierOrgId], references: [id])
+  items          QuotationItem[]
+
+  @@index([rfqId, supplierOrgId])
+  @@index([buyerOrgId, status])
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  rfqItemId   String?
+  description String
+  quantity    Int
+  unitPrice   Decimal   @db.Decimal(12, 2)
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+}
+
+model PurchaseOrder {
+  id                         String               @id @default(cuid())
+  poNumber                   String               @unique
+  buyerOrgId                 String
+  supplierOrgId              String
+  quotationId                String               @unique
+  status                     OrderStatus          @default(PENDING_ACCEPTANCE)
+  totalAmount                Decimal              @db.Decimal(12, 2)
+  currency                   String               @default("INR")
+  expectedDate               DateTime?
+  dispatchDate               DateTime?
+  trackingNumber             String?
+  deliveryDate               DateTime?
+  deliveryAddressStatus      String               @default("NOT_REQUESTED") @db.VarChar(24)
+  deliveryRecipientName      String?              @db.VarChar(160)
+  deliveryPhone              String?              @db.VarChar(30)
+  deliveryAddressLine        String?
+  deliveryCity               String?              @db.VarChar(120)
+  deliveryState              String?              @db.VarChar(120)
+  deliveryPostalCode         String?              @db.VarChar(20)
+  deliveryCountry            String?              @db.VarChar(100)
+  deliveryLatitude           Float?
+  deliveryLongitude          Float?
+  deliveryAddressRequestedAt DateTime?
+  deliveryAddressSubmittedAt DateTime?
+  qcNotes                    String?
+  cancellationReason         String?
+  cancelledByUserId          String?
+  cancelledAt                DateTime?
+  taxableAmount              Decimal?             @db.Decimal(12, 2)
+  gstAmount                  Decimal?             @db.Decimal(12, 2)
+  tcsAmount                  Decimal?             @db.Decimal(12, 2)
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+  events                     OrderEvent[]
+  milestones                 OrderMilestone[]
+  paymentPlan                PaymentPlan?
+  paymentTransactions        PaymentTransaction[]
+  buyer                      Organization         @relation("BuyerOrganization", fields: [buyerOrgId], references: [id])
+  quotation                  Quotation            @relation(fields: [quotationId], references: [id])
+  supplier                   Organization         @relation("SupplierOrganization", fields: [supplierOrgId], references: [id])
+  items                      PurchaseOrderItem[]
+  qcReports                  QualityCheckReport[]
+  samples                    Sample[]
+  grievanceTickets           GrievanceTicket[]
+  returnRequests             ReturnRequest[]
+  taxInvoices                TaxInvoice[]
+
+  @@index([buyerOrgId, createdAt])
+  @@index([supplierOrgId, createdAt])
+}
+
+model QualityCheckReport {
+  id                String             @id @default(cuid())
+  purchaseOrderId   String
+  supplierUserId    String
+  status            QualityCheckStatus @default(SUBMITTED)
+  totalQuantity     Int
+  inspectedQuantity Int
+  passedQuantity    Int
+  defectiveQuantity Int
+  checklist         Json
+  photos            Json
+  defectivePhotos   Json?
+  remarks           String?
+  buyerFeedback     String?
+  reviewedByUserId  String?
+  submittedAt       DateTime           @default(now())
+  reviewedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  purchaseOrder     PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId, status, submittedAt])
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  name            String
+  quantity        Int
+  unitPrice       Decimal       @db.Decimal(12, 2)
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+}
+
+model OrderMilestone {
+  id              String          @id @default(cuid())
+  purchaseOrderId String
+  title           String
+  status          MilestoneStatus @default(PENDING)
+  dueDate         DateTime?
+  completedAt     DateTime?
+  purchaseOrder   PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+}
+
+model OrderEvent {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  eventType       String
+  note            String?
+  actorUserId     String
+  createdAt       DateTime      @default(now())
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+}
+
+model Sample {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  status          SampleStatus  @default(REQUESTED)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model Conversation {
+  id            String                  @id @default(cuid())
+  buyerOrgId    String
+  supplierOrgId String
+  createdAt     DateTime                @default(now())
+  readStates    ConversationReadState[]
+  messages      Message[]
+
+  @@unique([buyerOrgId, supplierOrgId])
+  @@index([buyerOrgId, createdAt])
+  @@index([supplierOrgId, createdAt])
+}
+
+model ConversationReadState {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, lastReadAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderUserId   String
+  body           String
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model PaymentTransaction {
+  id                 String            @id @default(cuid())
+  purchaseOrderId    String
+  paymentMilestoneId String?
+  provider           String            @default("RAZORPAY")
+  providerRef        String?           @unique
+  razorpayOrderId    String?           @unique
+  razorpayPaymentId  String?           @unique
+  transferId         String?           @unique
+  paymentMethod      String?
+  amount             Decimal           @db.Decimal(12, 2)
+  currency           String            @default("INR")
+  status             String            @default("PENDING")
+  signatureVerified  Boolean           @default(false)
+  commissionAmount   Decimal?          @db.Decimal(12, 2)
+  capturedAt         DateTime?
+  settledAt          DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  refunds            PaymentRefund[]
+  paymentMilestone   PaymentMilestone? @relation(fields: [paymentMilestoneId], references: [id])
+  purchaseOrder      PurchaseOrder     @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId, status])
+  @@index([paymentMilestoneId])
+}
+
+model PaymentPlan {
+  id              String             @id @default(cuid())
+  purchaseOrderId String             @unique
+  totalAmount     Decimal            @db.Decimal(12, 2)
+  currency        String             @default("INR")
+  status          PaymentPlanStatus  @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  milestones      PaymentMilestone[]
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+}
+
+model PaymentMilestone {
+  id              String                 @id @default(cuid())
+  paymentPlanId   String
+  title           String
+  sequence        Int
+  percentage      Decimal                @db.Decimal(5, 2)
+  amount          Decimal                @db.Decimal(12, 2)
+  status          PaymentMilestoneStatus @default(UPCOMING)
+  dueDate         DateTime?
+  proofUrl        String?
+  completionNote  String?
+  submittedAt     DateTime?
+  approvedAt      DateTime?
+  rejectedAt      DateTime?
+  rejectionReason String?
+  releasedAt      DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  paymentPlan     PaymentPlan            @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
+  transactions    PaymentTransaction[]
+
+  @@unique([paymentPlanId, sequence])
+  @@index([paymentPlanId, status])
+}
+
+model SupplierPaymentProfile {
+  id                String                     @id @default(cuid())
+  organizationId    String                     @unique
+  razorpayAccountId String?                    @unique
+  status            SupplierPaymentSetupStatus @default(NOT_STARTED)
+  kycStatus         String                     @default("NOT_STARTED")
+  settlementStatus  String                     @default("NOT_STARTED")
+  accountHolderName String?
+  bankName          String?
+  bankAccountLast4  String?
+  ifscMasked        String?
+  rejectionReason   String?
+  submittedAt       DateTime?
+  verifiedAt        DateTime?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  organization      Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
+}
+
+model PaymentWebhookEvent {
+  id             String    @id @default(cuid())
+  eventId        String    @unique
+  eventType      String
+  signatureValid Boolean   @default(false)
+  processedAt    DateTime?
+  payload        Json
+  createdAt      DateTime  @default(now())
+
+  @@index([eventType, createdAt])
+}
+
+model PaymentRefund {
+  id                   String             @id @default(cuid())
+  paymentTransactionId String
+  providerRefundId     String?            @unique
+  amount               Decimal            @db.Decimal(12, 2)
+  status               String             @default("PENDING")
+  reason               String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  paymentTransaction   PaymentTransaction @relation(fields: [paymentTransactionId], references: [id], onDelete: Cascade)
+
+  @@index([paymentTransactionId, status])
+}
+
+model Dispute {
+  id              String   @id @default(cuid())
+  purchaseOrderId String
+  raisedByUserId  String
+  reason          String
+  status          String   @default("OPEN")
+  resolution      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Review {
+  id              String   @id @default(cuid())
+  purchaseOrderId String   @unique
+  reviewerOrgId   String
+  reviewedOrgId   String
+  rating          Int
+  comment         String?
+  createdAt       DateTime @default(now())
+}
+
+model SupplierTestimonial {
+  id             String       @id @default(cuid())
+  organizationId String
+  customerName   String       @db.VarChar(150)
+  rating         Int
+  comment        String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorUserId    String?
+  organizationId String?
+  action         String
+  entityType     String
+  entityId       String?
+  metadata       Json?
+  ipAddress      String?
+  userAgent      String?   @db.VarChar(500)
+  retentionUntil DateTime?
+  createdAt      DateTime  @default(now())
+  user           User?     @relation(fields: [actorUserId], references: [id])
+
+  @@index([createdAt, action])
+  @@index([actorUserId, createdAt])
+}
+
+enum MembershipRole {
+  BUYER
+  SUPPLIER
+  ADMIN
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RfqStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  CANCELLED
+  AWARDED
+}
+
+enum InvitationStatus {
+  INVITED
+  VIEWED
+  RESPONDED
+  DECLINED
+  EXPIRED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SUBMITTED
+  REVISED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum OrderStatus {
+  PO_CREATED
+  PENDING_ACCEPTANCE
+  ACCEPTED
+  SAMPLE_PENDING
+  SAMPLE_APPROVED
+  PRODUCTION_STARTED
+  IN_PRODUCTION
+  QC_PENDING
+  QC
+  READY_TO_DISPATCH
+  DISPATCHED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum SampleStatus {
+  REQUESTED
+  IN_PROGRESS
+  DISPATCHED
+  APPROVED
+  REJECTED
+  REVISION_REQUIRED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+enum PaymentPlanStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMilestoneStatus {
+  UPCOMING
+  DUE
+  PAYMENT_PENDING
+  PAID
+  PROOF_SUBMITTED
+  APPROVED
+  REJECTED
+  RELEASE_PENDING
+  RELEASED
+  DISPUTED
+  REFUNDED
+  FAILED
+}
+
+enum SupplierPaymentSetupStatus {
+  NOT_STARTED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum TrendyCollectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+enum SupplierReelStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+enum BusinessMediaType {
+  COMPANY_LOGO
+  COVER_PHOTO
+  COMPANY_PHOTO
+  FACTORY_PHOTO
+  WORK_PROCESS
+}
+
+enum MarketplaceCategoryGroup {
+  SUPPLIER_SOURCING
+  PRODUCT_GARMENT
+}
+
+enum PromotionalBannerAnimation {
+  FABRIC_TO_FASHION
+  FLOATING_PRODUCTS
+  SLIDING_COLLECTION
+  STITCHING_MANUFACTURING
+  CARDS_3D_SHOWCASE
+  FADE_SLIDE
+}
+
+enum CatalogModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CatalogOfferDiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum CertificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum QualityCheckStatus {
+  SUBMITTED
+  APPROVED
+  RECHECK_REQUESTED
+}
+
+// ---------------------------------------------------------------------------
+// Indian Legal Compliance, DPDP Act 2023, CPA 2019, IT Rules 2021, CERT-In
+// ---------------------------------------------------------------------------
+
+model PolicyVersion {
+  id                String   @id @default(cuid())
+  policyKey         String   @db.VarChar(80)
+  version           String   @db.VarChar(32)
+  title             String   @db.VarChar(160)
+  effectiveDate     DateTime
+  contentHash       String?  @db.VarChar(128)
+  summary           String?
+  isActive          Boolean  @default(true)
+  publishedByUserId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([policyKey, version])
+  @@index([policyKey, isActive])
+}
+
+model ConsentRecord {
+  id             String              @id @default(cuid())
+  userId         String
+  organizationId String?
+  policyKey      String              @db.VarChar(80)
+  policyVersion  String              @db.VarChar(32)
+  purpose        String              @db.VarChar(120)
+  lawfulBasis    String              @default("CONSENT") @db.VarChar(40)
+  source         String              @db.VarChar(80)
+  granted        Boolean
+  grantedAt      DateTime            @default(now())
+  withdrawnAt    DateTime?
+  ipAddress      String?             @db.VarChar(64)
+  userAgent      String?             @db.VarChar(500)
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  withdrawals    ConsentWithdrawal[]
+
+  @@index([userId, policyKey, purpose])
+  @@index([grantedAt])
+}
+
+model ConsentWithdrawal {
+  id              String        @id @default(cuid())
+  consentRecordId String
+  userId          String
+  policyKey       String        @db.VarChar(80)
+  purpose         String        @db.VarChar(120)
+  reason          String?       @db.VarChar(500)
+  source          String        @db.VarChar(80)
+  withdrawnAt     DateTime      @default(now())
+  ipAddress       String?       @db.VarChar(64)
+  consentRecord   ConsentRecord @relation(fields: [consentRecordId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, withdrawnAt])
+}
+
+model AgeEligibilityRecord {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  declared18Plus     Boolean
+  verificationMethod String    @default("SELF_DECLARATION") @db.VarChar(60)
+  birthYear          Int?
+  status             String    @default("VERIFIED_ADULT") @db.VarChar(32)
+  verifiedAt         DateTime?
+  ipAddress          String?   @db.VarChar(64)
+  source             String    @db.VarChar(80)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PrivacyRequest {
+  id                  String               @id @default(cuid())
+  referenceNumber     String               @unique @db.VarChar(40)
+  userId              String
+  organizationId      String?
+  requestType         PrivacyRequestType
+  status              PrivacyRequestStatus @default(SUBMITTED)
+  details             String?
+  retentionHoldReason String?
+  resolutionNote      String?
+  dueAt               DateTime
+  resolvedAt          DateTime?
+  handledByUserId     String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, dueAt])
+}
+
+model GrievanceTicket {
+  id                   String          @id @default(cuid())
+  referenceNumber      String          @unique @db.VarChar(40)
+  userId               String
+  organizationId       String?
+  purchaseOrderId      String?
+  category             String          @db.VarChar(80)
+  subject              String          @db.VarChar(200)
+  description          String
+  status               GrievanceStatus @default(OPEN)
+  acknowledgedAt       DateTime?
+  acknowledgementDueAt DateTime
+  resolutionDueAt      DateTime
+  resolvedAt           DateTime?
+  nchReferenceId       String?         @db.VarChar(80)
+  resolutionNote       String?
+  assignedAdminId      String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  user                 User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization         Organization?   @relation(fields: [organizationId], references: [id])
+  purchaseOrder        PurchaseOrder?  @relation(fields: [purchaseOrderId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([status, resolutionDueAt])
+}
+
+model CopyrightReport {
+  id                   String                @id @default(cuid())
+  referenceNumber      String                @unique @db.VarChar(40)
+  reporterUserId       String?
+  reporterName         String                @db.VarChar(160)
+  reporterEmail        String                @db.VarChar(160)
+  reportType           IpReportType
+  targetType           String                @db.VarChar(60)
+  targetId             String                @db.VarChar(80)
+  targetOrganizationId String?               @db.VarChar(80)
+  workDescription      String
+  ownershipProofUrl    String?               @db.VarChar(2000)
+  status               CopyrightReportStatus @default(SUBMITTED)
+  strikeIssued         Boolean               @default(false)
+  evidenceSnapshot     Json?
+  resolutionNote       String?
+  reviewedByUserId     String?
+  reviewedAt           DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  reporter             User?                 @relation(fields: [reporterUserId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([targetOrganizationId, status])
+}
+
+model ReturnRequest {
+  id              String              @id @default(cuid())
+  referenceNumber String              @unique @db.VarChar(40)
+  purchaseOrderId String
+  buyerOrgId      String
+  supplierOrgId   String
+  reason          String              @db.VarChar(120)
+  description     String
+  evidenceUrls    Json?
+  status          ReturnRequestStatus @default(REQUESTED)
+  supplierNote    String?
+  adminNote       String?
+  resolvedAt      DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  purchaseOrder   PurchaseOrder       @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  buyer           Organization        @relation("ReturnBuyerOrg", fields: [buyerOrgId], references: [id])
+  supplier        Organization        @relation("ReturnSupplierOrg", fields: [supplierOrgId], references: [id])
+
+  @@index([purchaseOrderId, createdAt])
+  @@index([buyerOrgId, status])
+}
+
+model SecurityIncident {
+  id                 String                 @id @default(cuid())
+  referenceNumber    String                 @unique @db.VarChar(40)
+  title              String                 @db.VarChar(200)
+  severity           IncidentSeverity
+  category           String                 @db.VarChar(80)
+  description        String
+  affectedSystems    String?
+  detectedAt         DateTime               @default(now())
+  certInDueAt        DateTime
+  reportedToCertInAt DateTime?
+  certInReference    String?                @db.VarChar(120)
+  status             SecurityIncidentStatus @default(DETECTED)
+  containmentNotes   String?
+  reportedByUserId   String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([status, certInDueAt])
+}
+
+model DarkPatternAudit {
+  id               String   @id @default(cuid())
+  auditYear        Int
+  auditorName      String   @db.VarChar(160)
+  status           String   @default("DRAFT") @db.VarChar(32)
+  checklistResults Json
+  findings         String?
+  remediationNotes String?
+  certifiedAt      DateTime?
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([auditYear, status])
+}
+
+model TaxInvoice {
+  id                   String        @id @default(cuid())
+  invoiceNumber        String        @unique @db.VarChar(60)
+  purchaseOrderId      String
+  paymentTransactionId String?
+  sellerOrgId          String
+  buyerOrgId           String
+  sellerGstin          String?       @db.VarChar(30)
+  buyerGstin           String?       @db.VarChar(30)
+  hsnCode              String?       @db.VarChar(20)
+  taxableAmount        Decimal       @db.Decimal(12, 2)
+  cgstRate             Decimal       @default(0) @db.Decimal(5, 2)
+  cgstAmount           Decimal       @default(0) @db.Decimal(12, 2)
+  sgstRate             Decimal       @default(0) @db.Decimal(5, 2)
+  sgstAmount           Decimal       @default(0) @db.Decimal(12, 2)
+  igstRate             Decimal       @default(0) @db.Decimal(5, 2)
+  igstAmount           Decimal       @default(0) @db.Decimal(12, 2)
+  tcsRate              Decimal       @default(0) @db.Decimal(5, 2)
+  tcsAmount            Decimal       @default(0) @db.Decimal(12, 2)
+  commissionAmount     Decimal       @default(0) @db.Decimal(12, 2)
+  commissionGstAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  totalInvoiceAmount   Decimal       @db.Decimal(12, 2)
+  currency             String        @default("INR") @db.VarChar(10)
+  placeOfSupply        String?       @db.VarChar(100)
+  issuedAt             DateTime      @default(now())
+  purchaseOrder        PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId])
+  @@index([sellerOrgId, issuedAt])
+}
+
+enum PrivacyRequestType {
+  ACCESS
+  CORRECTION
+  ERASURE
+  WITHDRAWAL
+  GRIEVANCE
+}
+
+enum PrivacyRequestStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  ACTION_REQUIRED
+  COMPLETED
+  PARTIALLY_COMPLETED
+  REJECTED
+}
+
+enum GrievanceStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+enum IpReportType {
+  COPYRIGHT
+  TRADEMARK
+  COUNTERFEIT
+}
+
+enum CopyrightReportStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  CONTENT_REMOVED
+  REJECTED
+  COUNTER_NOTICE
+}
+
+enum ReturnRequestStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PICKUP_SCHEDULED
+  RECEIVED
+  REFUNDED
+  CLOSED
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SecurityIncidentStatus {
+  DETECTED
+  CONTAINED
+  REPORTED
+  RESOLVED
+  CLOSED
+}

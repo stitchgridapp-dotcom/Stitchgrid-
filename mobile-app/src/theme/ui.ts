@@ -1,0 +1,31 @@
+// STITCHGRID's single mobile visual vocabulary mapped to the official global palette. Business status colors remain separate.
+export const ui = {
+  accent: '#D68B0E',
+  accentPressed: '#B87409',
+  accentSoft: '#F8E0C8',
+  canvas: '#FDFCF8',
+  surface: '#FFFFFF',
+  surfaceMuted: '#FDFCF8',
+  ink: '#17181C',
+  body: '#5C5852',
+  muted: '#6E685F',
+  border: '#E9DCCB',
+  borderStrong: '#D5C3AA',
+  success: '#008F55',
+  warning: '#8A5700',
+  danger: '#B42318',
+  radius: {
+    control: 12,
+    card: 16,
+    sheet: 20,
+    pill: 999,
+  },
+  space: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    xxl: 32,
+  },
+} as const;
