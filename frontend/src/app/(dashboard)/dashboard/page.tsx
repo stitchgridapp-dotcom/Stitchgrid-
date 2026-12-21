@@ -337,11 +337,14 @@ export default function DashboardPage() {
   }, [selectedCategory, searchQuery, parseSupplier, filterFallbackSuppliers]);
 
   useEffect(() => {
+    // Supplier workspace does not render buyer supplier-discovery results.
+    // Avoid an unnecessary marketplace search request on every supplier dashboard visit.
+    if (isSupplier) return;
     const timer = setTimeout(() => {
       loadSuppliers();
     }, 200);
     return () => clearTimeout(timer);
-  }, [loadSuppliers]);
+  }, [isSupplier, loadSuppliers]);
 
   // Load Supplier Workspace operational data
   const loadDashboardData = useCallback(async () => {

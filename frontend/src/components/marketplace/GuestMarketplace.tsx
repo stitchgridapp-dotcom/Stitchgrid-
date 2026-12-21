@@ -204,7 +204,7 @@ export default function GuestMarketplace() {
       urlSupplierProfileId ||
       urlLabel
   );
-  const isMobileSearchResultsMode = isMobileSearchViewport && Boolean(urlQParam.trim());
+  const isMobileSearchResultsMode = Boolean(urlQParam.trim());
   const isResultsPageMode = isCategoryPlpMode || isMobileSearchResultsMode;
 
   // Top sections data
@@ -460,12 +460,21 @@ export default function GuestMarketplace() {
     }
   }, []);
 
+  // Keep homepage-only requests off product/search result routes.
+  // These four requests were previously fired on every GuestMarketplace route,
+  // delaying navigation and competing with the product results request.
   useEffect(() => {
+    if (isResultsPageMode) return;
     void loadCategories();
     void loadBanners();
     void loadCreators();
+  }, [isResultsPageMode, loadCategories, loadBanners, loadCreators]);
+
+  // Location filters are fetched only when the filter sheet is actually opened.
+  useEffect(() => {
+    if (!advancedFilterOpen) return;
     void loadLocations();
-  }, [loadCategories, loadBanners, loadCreators, loadLocations]);
+  }, [advancedFilterOpen, loadLocations]);
 
   // Load wishlist + cart (guest localStorage or authenticated buyer backend)
   const loadWishlistAndCart = useCallback(async () => {
