@@ -159,20 +159,25 @@ export default function BuyerSearchDiscoveryPage() {
       return;
     }
     const requestId = ++requestRef.current;
+    const controller = new AbortController();
     setSuggestionsLoading(true);
     const timer = window.setTimeout(async () => {
       try {
         const result = await api.get<SearchSuggestionsResponse>(
-          `/products/search-suggestions?q=${encodeURIComponent(clean)}&limit=8`
+          `/products/search-suggestions?q=${encodeURIComponent(clean)}&limit=8`,
+          { signal: controller.signal }
         );
         if (requestId === requestRef.current) setSuggestions(result);
-      } catch {
-        if (requestId === requestRef.current) setSuggestions(null);
+      } catch (err: any) {
+        if (err?.name !== "AbortError" && requestId === requestRef.current) setSuggestions(null);
       } finally {
         if (requestId === requestRef.current) setSuggestionsLoading(false);
       }
     }, 220);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
 
   const navigateToProducts = useCallback((params: Record<string, string>, historyLabel?: string) => {
@@ -315,7 +320,7 @@ export default function BuyerSearchDiscoveryPage() {
                   {imageResults.map((product) => {
                     const photo = getImageUrl(product.imageUrl || product.images?.[0]?.imageUrl);
                     return <button type="button" key={product.id} className="sg-search-match-card" onClick={() => openProduct(product.id, product.name)}>
-                      {photo ? <img src={photo} alt={product.name} /> : <span className="material-symbols-outlined">image</span>}
+                      {photo ? <img src={photo} alt={product.name} loading="lazy" decoding="async" /> : <span className="material-symbols-outlined">image</span>}
                       <span className="sg-search-match-meta"><strong>{product.name}</strong><small>{product.businessCategory || product.itemType || "Product"}</small><b>{product.unitPrice != null ? `₹${Number(product.unitPrice).toLocaleString("en-IN")}` : "Price on request"}{product.moq ? ` · MOQ ${product.moq}` : ""}</b></span>
                     </button>;
                   })}

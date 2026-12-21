@@ -11,7 +11,7 @@ import {
 } from "./homeConfig";
 
 /* ==================== DUAL CATEGORY SECTION ==================== */
-export function DualCategorySection({
+export const DualCategorySection = React.memo(function DualCategorySection({
   supplierSourcing,
   productGarment,
   selectedSlug,
@@ -119,10 +119,10 @@ export function DualCategorySection({
       )}
     </section>
   );
-}
+});
 
 /* ==================== PROMOTIONAL HERO CAROUSEL ==================== */
-export function PromotionalCarousel({
+export const PromotionalCarousel = React.memo(function PromotionalCarousel({
   banners,
   loading,
   error,
@@ -170,12 +170,16 @@ export function PromotionalCarousel({
   }, [activeIndex, banners, paused]);
 
   useEffect(() => {
+    const activeAnim = banners[activeIndex]?.animationType;
+    if (activeAnim !== "FLOATING_PRODUCTS" && activeAnim !== "SLIDING_COLLECTION" && activeAnim !== "CARDS_3D_SHOWCASE") {
+      return;
+    }
     const t = window.setInterval(() => {
       setFloatingIdx((prev) => (prev + 1) % BANNER_ASSETS.floatingProducts.length);
       setTrendingPairIdx((prev) => (prev + 1) % BANNER_ASSETS.trendingPairs.length);
     }, 2400);
     return () => window.clearInterval(t);
-  }, []);
+  }, [activeIndex, banners]);
 
   const jumpToSlide = (idx: number) => {
     setActiveIndex(idx);
@@ -250,16 +254,26 @@ export function PromotionalCarousel({
                   </div>
                 ) : banner.animationType === "FABRIC_TO_FASHION" ? (
                   <div className="sg-hero-video-box">
-                    <video
-                      className="sg-hero-media-cover"
-                      src={BANNER_ASSETS.fabricToFashion.video}
-                      poster={BANNER_ASSETS.fabricToFashion.poster}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                    />
+                    {idx === activeIndex ? (
+                      <video
+                        className="sg-hero-media-cover"
+                        src={BANNER_ASSETS.fabricToFashion.video}
+                        poster={BANNER_ASSETS.fabricToFashion.poster}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img
+                        src={BANNER_ASSETS.fabricToFashion.poster}
+                        alt={banner.title}
+                        className="sg-hero-media-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
                     <div className="sg-hero-scrim" />
                     <div className="sg-hero-copy-light">
                       <h3>{banner.title}</h3>
@@ -268,16 +282,26 @@ export function PromotionalCarousel({
                   </div>
                 ) : banner.animationType === "STITCHING_MANUFACTURING" ? (
                   <div className="sg-hero-video-box">
-                    <video
-                      className="sg-hero-media-cover"
-                      src={BANNER_ASSETS.manufacturing.video}
-                      poster={BANNER_ASSETS.manufacturing.poster}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                    />
+                    {idx === activeIndex ? (
+                      <video
+                        className="sg-hero-media-cover"
+                        src={BANNER_ASSETS.manufacturing.video}
+                        poster={BANNER_ASSETS.manufacturing.poster}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img
+                        src={BANNER_ASSETS.manufacturing.poster}
+                        alt={banner.title}
+                        className="sg-hero-media-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
                     <div className="sg-hero-scrim" />
                     <div className="sg-hero-copy-light">
                       <h3>{banner.title}</h3>
@@ -361,7 +385,7 @@ export function PromotionalCarousel({
       )}
     </section>
   );
-}
+});
 
 /* ==================== TRENDING CREATORS SECTION ==================== */
 function CreatorMarqueeRow({
@@ -419,7 +443,7 @@ function CreatorMarqueeRow({
   );
 }
 
-export function TrendingCreatorsSection({
+export const TrendingCreatorsSection = React.memo(function TrendingCreatorsSection({
   creators,
   loading,
   error,
@@ -493,4 +517,4 @@ export function TrendingCreatorsSection({
       )}
     </section>
   );
-}
+});

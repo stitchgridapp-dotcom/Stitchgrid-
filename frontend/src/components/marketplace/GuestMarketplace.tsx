@@ -28,7 +28,7 @@ import {
   PromotionalCarousel,
   TrendingCreatorsSection,
 } from "./HomeCarousels";
-import ViralTrendsReels from "./ViralTrendsReels";
+import { MobileProductCard } from "./MobileProductCard";
 import { INITIAL_FILTER_STATE, type FilterState, type FilterTab } from "./HomeModals";
 import { BuyerMobileHeader } from "./BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "./BuyerMobileBottomNav";
@@ -56,8 +56,12 @@ const AdvancedFiltersModal = dynamic(
   { ssr: false }
 );
 const DesktopBuyerHome = dynamic(
-  () => import("./DesktopBuyerHome").then((m) => m.DesktopBuyerHome)
+  () => import("./DesktopBuyerHome").then((m) => m.DesktopBuyerHome),
+  { ssr: false }
 );
+const ViralTrendsReels = dynamic(() => import("./ViralTrendsReels"), {
+  ssr: false,
+});
 
 const PAGE_LIMIT = 20;
 
@@ -150,14 +154,34 @@ export default function GuestMarketplace() {
   });
   const [unreadCount, setUnreadCount] = useState(0);
   const [isMobileSearchViewport, setIsMobileSearchViewport] = useState(false);
+  const [viewportReady, setViewportReady] = useState(false);
+  const [reelsReady, setReelsReady] = useState(false);
+  const productsAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
-    const updateViewport = () => setIsMobileSearchViewport(media.matches);
+    const updateViewport = () => {
+      setIsMobileSearchViewport(media.matches);
+      setViewportReady(true);
+    };
     updateViewport();
     media.addEventListener?.("change", updateViewport);
     return () => media.removeEventListener?.("change", updateViewport);
   }, []);
+
+  useEffect(() => {
+    if (!viewportReady || !isMobileSearchViewport) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => setReelsReady(true), { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setReelsReady(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [viewportReady, isMobileSearchViewport]);
 
   const urlMode = searchParams.get("mode") || "";
   const urlLabel = searchParams.get("label") || "";
@@ -530,8 +554,13 @@ export default function GuestMarketplace() {
         if (filters.hasBulkPricing) params.set("hasPriceTiers", "true");
         if (filters.leadTime) params.set("leadTime", filters.leadTime);
 
+        productsAbortRef.current?.abort();
+        const controller = new AbortController();
+        productsAbortRef.current = controller;
+
         const res = await api.get<{ items?: MarketplaceProduct[]; total?: number }>(
-          `/products?${params.toString()}`
+          `/products?${params.toString()}`,
+          { signal: controller.signal }
         );
         if (requestId !== fetchSeqRef.current) return;
 
@@ -545,7 +574,7 @@ export default function GuestMarketplace() {
           return [...prev, ...list.filter((p) => !seen.has(p.id))];
         });
       } catch (e: any) {
-        if (requestId !== fetchSeqRef.current) return;
+        if (e?.name === "AbortError" || requestId !== fetchSeqRef.current) return;
         setProductsError(e?.message || "Failed to load products");
       } finally {
         if (requestId === fetchSeqRef.current) {
@@ -1017,12 +1046,13 @@ export default function GuestMarketplace() {
     );
   }, [filters.businessCategory, filters.gender, selectedDualSlug]);
 
+  const wishlistSet = useMemo(() => new Set(wishlistIds), [wishlistIds]);
+
   const displayedProducts = useMemo(() => {
     const base = imageSearchItems ?? products;
     if (!wishlistOnly) return base;
-    const set = new Set(wishlistIds);
-    return base.filter((p) => set.has(p.id));
-  }, [imageSearchItems, products, wishlistOnly, wishlistIds]);
+    return base.filter((p) => wishlistSet.has(p.id));
+  }, [imageSearchItems, products, wishlistOnly, wishlistSet]);
 
   const categoryPickerOptions = useMemo(() => {
     const list = filters.businessCategory
@@ -1072,7 +1102,7 @@ export default function GuestMarketplace() {
 
   return (
     <>
-      {!isResultsPageMode && (
+      {!isResultsPageMode && viewportReady && !isMobileSearchViewport && (
         <DesktopBuyerHome
           auth={auth}
           guestSuffix={guestSuffix}
@@ -1485,7 +1515,7 @@ export default function GuestMarketplace() {
                 onRetry={loadCreators}
               />
 
-              <ViralTrendsReels />
+              {reelsReady && <ViralTrendsReels />}
 
               <section className="sg-toolbar-wrap" aria-label="Product sorting and filtering">
                 <div className="sg-toolbar-card">
@@ -1922,87 +1952,17 @@ export default function GuestMarketplace() {
             ) : (
               <>
                 <div className="sg-product-grid">
-                  {displayedProducts.map((product) => {
-                    const img = resolveMediaUrl(
-                      product.imageUrl || product.images?.[0]?.imageUrl || ""
-                    );
-                    const { price, unit } = computePriceInfo(product);
-                    const badge = computeHighlightBadge(product, filters.customizationOnly);
-                    const isSaved = wishlistIds.includes(product.id);
-                    const moqValue = Math.max(1, Number(product.moq || 1));
-
-                    return (
-                      <article
-                        key={product.id}
-                        className="sg-product-card"
-                        onClick={() => void handleOpenProduct(product)}
-                      >
-                        <div className="sg-product-img-box">
-                          {img ? (
-                            <img src={img} alt={product.name} loading="lazy" />
-                          ) : (
-                            <div className="sg-product-img-fallback">
-                              <span className="material-symbols-outlined">checkroom</span>
-                            </div>
-                          )}
-
-                          <button
-                            type="button"
-                            className={`sg-card-heart-btn ${isSaved ? "saved" : ""}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void toggleWishlist(product.id);
-                            }}
-                            aria-label={
-                              isSaved
-                                ? `Remove ${product.name} from wishlist`
-                                : `Save ${product.name} to wishlist`
-                            }
-                          >
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                              <path
-                                d="M12 20.6l-1.45-1.32C5.4 14.56 2 11.48 2 7.75 2 4.72 4.42 2.4 7.45 2.4c1.74 0 3.41.81 4.55 2.09C13.14 3.21 14.81 2.4 16.55 2.4 19.58 2.4 22 4.72 22 7.75c0 3.73-3.4 6.81-8.55 11.54L12 20.6z"
-                                fill={isSaved ? "#EF4444" : "none"}
-                                stroke={isSaved ? "#EF4444" : "#374151"}
-                                strokeWidth="1.8"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-
-                        <div className="sg-product-body">
-                          <h3 className="sg-product-title" title={product.name}>
-                            {product.name}
-                          </h3>
-                          <div className="sg-product-price-line">
-                            <strong>{price}</strong>
-                            <span> / {unit}</span>
-                          </div>
-                          <p className="sg-product-moq">
-                            MOQ: {moqValue} {unit}
-                            {moqValue > 1 && unit === "pc" ? "s" : ""}
-                          </p>
-
-
-                          <div className={`sg-product-highlight ${badge.tone}`}>
-                            <span className="sg-highlight-left">
-                              <span className="material-symbols-outlined sg-highlight-ic">
-                                {badge.icon === "tag"
-                                  ? "sell"
-                                  : badge.icon === "shield"
-                                    ? "verified_user"
-                                    : "auto_awesome"}
-                              </span>
-                              <span>{badge.label}</span>
-                            </span>
-                            <span className="sg-highlight-chevron" aria-hidden="true">
-                              ›
-                            </span>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                  {displayedProducts.map((product, index) => (
+                    <MobileProductCard
+                      key={product.id}
+                      product={product}
+                      index={index}
+                      isSaved={wishlistSet.has(product.id)}
+                      customizationOnly={filters.customizationOnly}
+                      onOpen={(p) => void handleOpenProduct(p)}
+                      onToggleWishlist={(id) => void toggleWishlist(id)}
+                    />
+                  ))}
                 </div>
 
                 {!imageSearchItems && !wishlistOnly && products.length < totalProducts && (

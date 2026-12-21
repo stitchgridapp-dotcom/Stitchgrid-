@@ -3036,6 +3036,8 @@
     margin: 0 0 9px;
     break-inside: avoid;
     vertical-align: top;
+    content-visibility: auto;
+    contain-intrinsic-size: 260px;
   }
 
   .sg-product-img-box {
@@ -3055,5 +3057,11 @@
 
   .sg-product-img-fallback {
     min-height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-marquee-track {
+    animation: none !important;
   }
 }

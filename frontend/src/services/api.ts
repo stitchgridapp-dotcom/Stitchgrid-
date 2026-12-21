@@ -16,8 +16,44 @@ function extractErrorMessage(json: any, res: Response): string {
   return `Request failed (${res.status})`;
 }
 
+export type ApiGetOptions = {
+  signal?: AbortSignal;
+  cacheTtlMs?: number;
+  skipCache?: boolean;
+};
+
+const PUBLIC_CACHEABLE_PREFIXES = [
+  "/marketplace-categories",
+  "/category-hub",
+  "/promotional-banners",
+  "/marketplace/locations",
+  "/compliance/legal-config",
+];
+
+function getDefaultCacheTtl(path: string): number {
+  if (PUBLIC_CACHEABLE_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+    return 60_000;
+  }
+  return 0;
+}
+
 class ApiClient {
   private inflightGets = new Map<string, Promise<any>>();
+  private responseCache = new Map<string, { data: any; expiresAt: number }>();
+
+  invalidateCache(pathPrefix?: string): void {
+    if (!pathPrefix) {
+      this.responseCache.clear();
+      return;
+    }
+    for (const key of this.responseCache.keys()) {
+      const idx = key.indexOf(":");
+      const pathPart = idx >= 0 ? key.slice(idx + 1) : key;
+      if (pathPart.startsWith(pathPrefix)) {
+        this.responseCache.delete(key);
+      }
+    }
+  }
 
   private getHeaders(): HeadersInit {
     const headers: Record<string, string> = {
@@ -96,28 +132,50 @@ class ApiClient {
     }
   }
 
-  async get<T>(path: string): Promise<T> {
+  async get<T>(path: string, options?: ApiGetOptions): Promise<T> {
     const tokenKey =
       typeof window !== "undefined" ? localStorage.getItem("sg_token") || "guest" : "ssr";
-    const dedupeKey = `${tokenKey}:${path}`;
-    const existing = this.inflightGets.get(dedupeKey);
-    if (existing) {
-      return existing as Promise<T>;
+    const cacheScope = PUBLIC_CACHEABLE_PREFIXES.some((p) => path.startsWith(p)) ? "public" : tokenKey;
+    const dedupeKey = `${cacheScope}:${path}`;
+    const ttl = options?.skipCache ? 0 : (options?.cacheTtlMs ?? getDefaultCacheTtl(path));
+
+    if (ttl > 0 && !options?.signal?.aborted) {
+      const cached = this.responseCache.get(dedupeKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.data as T;
+      }
+      if (cached) this.responseCache.delete(dedupeKey);
+    }
+
+    if (!options?.signal) {
+      const existing = this.inflightGets.get(dedupeKey);
+      if (existing) {
+        return existing as Promise<T>;
+      }
     }
 
     const promise = (async () => {
       const res = await this.request(`${API_BASE_URL}${path}`, {
         method: "GET",
         headers: this.getHeaders(),
+        signal: options?.signal,
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(extractErrorMessage(json, res));
-      return json.data !== undefined ? json.data : json;
+      const data = json.data !== undefined ? json.data : json;
+      if (ttl > 0) {
+        this.responseCache.set(dedupeKey, { data, expiresAt: Date.now() + ttl });
+      }
+      return data;
     })().finally(() => {
-      this.inflightGets.delete(dedupeKey);
+      if (!options?.signal) {
+        this.inflightGets.delete(dedupeKey);
+      }
     });
 
-    this.inflightGets.set(dedupeKey, promise);
+    if (!options?.signal) {
+      this.inflightGets.set(dedupeKey, promise);
+    }
     return promise as Promise<T>;
   }
 
@@ -129,6 +187,7 @@ class ApiClient {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(extractErrorMessage(json, res));
+    this.invalidateCache();
     return json.data !== undefined ? json.data : json;
   }
 
@@ -140,6 +199,7 @@ class ApiClient {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(extractErrorMessage(json, res));
+    this.invalidateCache();
     return json.data !== undefined ? json.data : json;
   }
 
@@ -151,6 +211,7 @@ class ApiClient {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(extractErrorMessage(json, res));
+    this.invalidateCache();
     return json.data !== undefined ? json.data : json;
   }
 
@@ -161,6 +222,7 @@ class ApiClient {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(extractErrorMessage(json, res));
+    this.invalidateCache();
     return json.data !== undefined ? json.data : json;
   }
 }

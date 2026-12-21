@@ -688,13 +688,18 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
     }
   };
 
+  const galleryRafRef = useRef<number | null>(null);
   const handleGalleryScroll = () => {
-    const track = galleryTrackRef.current;
-    if (!track || track.clientWidth <= 0) return;
-    const idx = Math.round(track.scrollLeft / track.clientWidth);
-    if (idx >= 0 && idx < galleryImages.length && idx !== activeImageIndex) {
-      setActiveImageIndex(idx);
-    }
+    if (galleryRafRef.current !== null) return;
+    galleryRafRef.current = window.requestAnimationFrame(() => {
+      galleryRafRef.current = null;
+      const track = galleryTrackRef.current;
+      if (!track || track.clientWidth <= 0) return;
+      const idx = Math.round(track.scrollLeft / track.clientWidth);
+      if (idx >= 0 && idx < galleryImages.length && idx !== activeImageIndex) {
+        setActiveImageIndex(idx);
+      }
+    });
   };
 
   // Offer & Unit computations
@@ -1155,7 +1160,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                     onClick={() => handleSelectThumb(index)}
                     aria-label={`View image ${index + 1}`}
                   >
-                    <img src={src} alt={`${product.name} thumbnail ${index + 1}`} />
+                    <img src={src} alt={`${product.name} thumbnail ${index + 1}`} loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>

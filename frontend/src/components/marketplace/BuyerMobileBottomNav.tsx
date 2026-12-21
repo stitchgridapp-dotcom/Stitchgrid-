@@ -1,9 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { readBuyerAuthScope } from "@/services/buyerCheckout.service";
-import { useNotifications } from "@/hooks/useNotifications";
+
+const AuthenticatedUnreadBadge = dynamic(() => import("./AuthenticatedUnreadBadge"), {
+  ssr: false,
+});
 
 export type BuyerBottomNavTab = "home" | "categories" | "orders" | "chats" | "profile" | "none";
 
@@ -39,7 +43,6 @@ export function BuyerMobileBottomNav({
 }: BuyerMobileBottomNavProps) {
   const router = useRouter();
   const pathname = usePathname() || "";
-  const { unreadCount } = useNotifications();
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [resolvedGuest, setResolvedGuest] = useState(false);
@@ -289,11 +292,7 @@ export function BuyerMobileBottomNav({
               strokeLinecap="round"
             />
           </svg>
-          {unreadCount > 0 && (
-            <span className="absolute -top-1.5 -right-2.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-[1.5px] border-white bg-[#D68B0E] px-1 text-[9.5px] font-extrabold leading-none text-white" aria-label={`${unreadCount} unread notifications`}>
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
-          )}
+          {isAuthenticated && <AuthenticatedUnreadBadge />}
         </span>
         <span>Profile</span>
       </button>
