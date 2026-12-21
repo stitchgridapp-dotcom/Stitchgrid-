@@ -1496,7 +1496,7 @@
 .sg-product-img-box {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1.04;
+  aspect-ratio: 1 / 1;
   border-radius: 12px;
   background: var(--color-background);
   overflow: hidden;
@@ -1505,7 +1505,9 @@
 .sg-product-img-box img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #ffffff;
   display: block;
 }
 
@@ -1688,7 +1690,7 @@
 
 .sg-product-skel-img {
   width: 100%;
-  aspect-ratio: 1 / 1.04;
+  aspect-ratio: 1 / 1;
   border-radius: 12px;
   background: var(--color-background);
 }
@@ -2976,8 +2978,8 @@
   }
 
   .sg-product-grid {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 12px;
+    padding-right: 12px;
     gap: 12px;
   }
 
@@ -3012,5 +3014,46 @@
     border-radius: 12px;
     font-size: 13.5px;
     font-weight: 600;
+  }
+
+  /* Mobile marketplace: larger product photography with compact gutters. */
+  .sg-products-section {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .sg-product-grid {
+    display: block;
+    column-count: 2;
+    column-gap: 9px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sg-product-card {
+    display: inline-flex;
+    width: 100%;
+    margin: 0 0 9px;
+    break-inside: avoid;
+    vertical-align: top;
+  }
+
+  .sg-product-img-box {
+    height: auto;
+    min-height: 150px;
+    aspect-ratio: auto;
+  }
+
+  .sg-product-img-box img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 280px;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .sg-product-img-fallback {
+    min-height: 150px;
   }
 }

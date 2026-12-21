@@ -847,9 +847,13 @@ export async function listMarketplaceProducts(req: Request, res: Response, next:
       page: query.page,
       limit: query.limit,
     }) : null;
-    if (query.q && elasticSearchResult && elasticSearchResult.ids.length > 0) {
+    if (query.q && elasticSearchResult !== null) {
+      // Elasticsearch is the source of truth when configured. An empty result
+      // must remain empty instead of broadening into unrelated DB contains matches.
       where.id = { in: elasticSearchResult.ids };
     } else if (query.q) {
+      // Use the database fallback only when Elasticsearch is not configured
+      // or the Elasticsearch request failed.
       where.OR = [{ name: { contains: query.q } }, { description: { contains: query.q } }, { itemType: { contains: query.q } }, { material: { contains: query.q } }];
     }
     if (query.minMoq || query.maxMoq) where.moq = { ...(query.minMoq ? { gte: query.minMoq } : {}), ...(query.maxMoq ? { lte: query.maxMoq } : {}) };

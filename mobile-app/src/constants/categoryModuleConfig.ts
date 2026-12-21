@@ -202,13 +202,14 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'g-blazers',
             label: 'Blazers',
+            image: require('@/assets/image/categories/v2/blazers.jpg'),
             icon: 'coat-rack',
             action: { type: 'products', label: 'Blazers', params: { businessCategory: 'Garments', category: 'Blazers' } },
           },
           {
             id: 'g-jeans',
             label: 'Jeans',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png" },
+            image: require('@/assets/image/categories/garments/jeans.png'),
             action: { type: 'products', label: 'Jeans', params: { categorySlug: 'jeans-and-denim-wear', businessCategory: 'Garments', category: 'Jeans' } },
           },
           {
@@ -468,7 +469,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 't-snaps',
             label: 'Snaps',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/trims/buttons.jpg" },
+            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/trims/snaps.jpg" },
             action: { type: 'products', label: 'Snaps', params: { businessCategory: 'Trims', category: 'Snaps' } },
           },
           {
@@ -805,7 +806,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'mw-jeans',
             label: 'Jeans',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png" },
+            image: require('@/assets/image/categories/garments/jeans.png'),
             action: { type: 'products', label: "Men's Jeans", params: { categorySlug: 'jeans-and-denim-wear', businessCategory: 'Garments', category: 'Jeans', gender: 'Men' } },
           },
           {
@@ -817,7 +818,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'mw-shorts',
             label: 'Shorts',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/kids-wear/boys-sets.jpg" },
+            image: require('@/assets/image/categories/v2/shorts.jpg'),
             action: { type: 'products', label: "Men's Shorts", params: { businessCategory: 'Garments', category: 'Shorts', gender: 'Men' } },
           },
           {
@@ -835,6 +836,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'mw-blazers',
             label: 'Blazers',
+            image: require('@/assets/image/categories/v2/blazers.jpg'),
             icon: 'coat-rack',
             action: { type: 'products', label: "Men's Blazers", params: { businessCategory: 'Garments', category: 'Blazers', gender: 'Men' } },
           },
@@ -919,7 +921,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'ww-kurtis',
             label: 'Kurtis',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/womens-wear/dresses.jpg" },
+            image: require('@/assets/image/categories/v2/kurtis.jpg'),
             action: { type: 'products', label: 'Kurtis', params: { businessCategory: 'Garments', category: 'Kurtis', gender: 'Women' } },
           },
           {
@@ -949,7 +951,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'ww-jeans',
             label: 'Jeans',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png" },
+            image: require('@/assets/image/categories/garments/jeans.png'),
             action: { type: 'products', label: "Women's Jeans", params: { categorySlug: 'jeans-and-denim-wear', businessCategory: 'Garments', category: 'Jeans', gender: 'Women' } },
           },
           {
@@ -985,7 +987,6 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'ww-ethnic',
             label: 'Ethnic Wear',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/mens-wear/ethnic-wear.jpg" },
             action: { type: 'products', label: "Women's Ethnic Wear", params: { businessCategory: 'Garments', category: 'Ethnic Wear', gender: 'Women' } },
           },
         ],
@@ -1093,12 +1094,13 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'kw-jeans',
             label: 'Jeans',
-            image: { uri: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png" },
+            image: require('@/assets/image/categories/garments/jeans.png'),
             action: { type: 'products', label: 'Kids Jeans', params: { categorySlug: 'jeans-and-denim-wear', businessCategory: 'Garments', category: 'Jeans', gender: 'Kids' } },
           },
           {
             id: 'kw-baby',
             label: 'Baby Clothing',
+            image: require('@/assets/image/categories/v2/baby-clothing.jpg'),
             icon: 'baby-carriage',
             action: { type: 'products', label: 'Baby Clothing', params: { categorySlug: 'baby-clothing', businessCategory: 'Garments', category: 'Baby Clothing' } },
           },
@@ -1123,12 +1125,14 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'kwa-0-2',
             label: '0–2 Years',
+            image: require('@/assets/image/categories/v2/baby-clothing.jpg'),
             icon: 'baby-face-outline',
             action: { type: 'products', label: '0–2 Years Kids', params: { categorySlug: 'baby-clothing', businessCategory: 'Garments', category: 'Baby Clothing' } },
           },
           {
             id: 'kwa-3-5',
             label: '3–5 Years',
+            image: require('@/assets/image/categories/v2/kids-3-5.jpg'),
             icon: 'teddy-bear',
             action: { type: 'products', label: '3–5 Years Kids', params: { categorySlug: 'kids-wear', businessCategory: 'Garments', category: 'Kidswear' } },
           },
@@ -1297,6 +1301,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'more-designer',
             label: 'Designer Fabrics',
+            image: require('@/assets/image/categories/v2/designer-fabrics.jpg'),
             icon: 'scissors-cutting',
             action: { type: 'products', label: 'Designer Fabrics', params: { categorySlug: 'fabrics', businessCategory: 'Fabrics', category: 'Fabrics' } },
           },
@@ -1345,6 +1350,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: 'more-testing',
             label: 'Fabric Testing',
+            image: require('@/assets/image/categories/v2/blended-fabrics.jpg'),
             icon: 'flask-outline',
             action: {
               type: 'service_modal',

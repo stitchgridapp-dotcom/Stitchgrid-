@@ -112,7 +112,7 @@ export default function BuyerSearchDiscoveryPage() {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const requestRef = useRef(0);
 
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => searchParams.get("q") || "");
   const [gender, setGender] = useState<"Men" | "Women">("Women");
   const [recent, setRecent] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<SearchSuggestionsResponse | null>(null);
@@ -185,7 +185,7 @@ export default function BuyerSearchDiscoveryPage() {
   const submitSearch = useCallback((term = query) => {
     const clean = term.trim();
     if (!clean) return;
-    navigateToProducts({ q: clean, label: clean }, clean);
+    navigateToProducts({ q: clean }, clean);
   }, [navigateToProducts, query]);
 
   const openProduct = useCallback((id: string, name: string) => {
@@ -270,10 +270,7 @@ export default function BuyerSearchDiscoveryPage() {
     <div className="sg-search-discovery-viewport">
       <div className="sg-search-discovery-shell">
         <header className="sg-search-discovery-header">
-          <button type="button" className="sg-search-back" onClick={() => {
-            if (window.history.length > 1) router.back();
-            else router.push(isGuest ? "/buyer/products?guest=1" : "/buyer/products");
-          }} aria-label="Go back">
+          <button type="button" className="sg-search-back" onClick={() => router.push(isGuest ? "/buyer/products?guest=1" : "/buyer/products")} aria-label="Go back">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" /></svg>
           </button>
           <div className="sg-search-discovery-input">

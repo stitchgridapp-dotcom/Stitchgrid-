@@ -383,10 +383,10 @@
 .sg-grid3-img-box {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid var(--color-background);
-  padding: 4px;
+  border-radius: 12px;
+  background: #F7F5F1;
+  border: 1px solid #EFE8DC;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -401,9 +401,11 @@
 }
 
 .sg-grid3-img-box img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 
 .sg-grid3-label {
@@ -500,10 +502,10 @@
 .sg-grid4-img-box {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid var(--color-background);
-  padding: 4px;
+  border-radius: 12px;
+  background: #F7F5F1;
+  border: 1px solid #EFE8DC;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -518,9 +520,11 @@
 }
 
 .sg-grid4-img-box img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 
 .sg-grid4-icon-inner {

@@ -195,18 +195,41 @@ export async function searchCatalogIds(input: {
       query: {
         bool: {
           filter: filters,
-          must: [{
-            multi_match: {
-              query: input.q,
-              type: "best_fields",
-              fields: ["name^6", "name._2gram^4", "name._3gram^3", "itemType^5", "itemType._2gram^3", "itemType._3gram^2", "material^4", "businessCategory^3", "fabricText^3", "trimText^3", "productText^2", "description"],
-              operator: "or",
-              fuzziness: "AUTO",
-              prefix_length: 1,
-              max_expansions: 50,
+          must: [{ match_all: {} }],
+          should: [
+            {
+              multi_match: {
+                query: input.q,
+                type: "phrase",
+                fields: ["name^10", "itemType^7", "material^6", "fabricText^4", "trimText^4", "productText^3", "description"],
+                boost: 8,
+              },
             },
-          }],
-          should: input.category ? [{ match: { itemType: { query: input.category, boost: 2 } } }] : [],
+            {
+              multi_match: {
+                query: input.q,
+                type: "cross_fields",
+                fields: ["name^5", "itemType^4", "material^4", "fabricText^3", "trimText^3", "productText^2", "description"],
+                operator: "and",
+                boost: 4,
+              },
+            },
+            {
+              multi_match: {
+                query: input.q,
+                type: "best_fields",
+                fields: ["name^6", "name._2gram^4", "name._3gram^3", "itemType^5", "itemType._2gram^3", "itemType._3gram^2", "material^4", "fabricText^3", "trimText^3", "productText^2", "description"],
+                operator: "or",
+                fuzziness: "AUTO",
+                prefix_length: 1,
+                max_expansions: 25,
+                minimum_should_match: "75%",
+                boost: 1,
+              },
+            },
+            ...(input.category ? [{ match: { itemType: { query: input.category, boost: 2 } } }] : []),
+          ],
+          minimum_should_match: 1,
         },
       },
       sort: [{ _score: { order: "desc" } }, { updatedAt: { order: "desc" } }],

@@ -1223,7 +1223,7 @@ export default function GuestMarketplace() {
               <button
                 type="button"
                 className="sg-search-results-back"
-                onClick={() => router.push(`/buyer/search${guestSuffix}`)}
+                onClick={() => router.push(`/buyer/search${guestSuffix}${searchInput.trim() ? `${guestSuffix ? "&" : "?"}q=${encodeURIComponent(searchInput.trim())}` : ""}`)}
                 aria-label="Back to search discovery"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1928,11 +1928,6 @@ export default function GuestMarketplace() {
                     );
                     const { price, unit } = computePriceInfo(product);
                     const badge = computeHighlightBadge(product, filters.customizationOnly);
-                    const org = product.supplierProfile?.organization;
-                    const supplierName = org?.name || "Verified Mill";
-                    const locationText = [org?.city, org?.country]
-                      .filter(Boolean)
-                      .join(", ");
                     const isSaved = wishlistIds.includes(product.id);
                     const moqValue = Math.max(1, Number(product.moq || 1));
 
@@ -1979,9 +1974,6 @@ export default function GuestMarketplace() {
                           <h3 className="sg-product-title" title={product.name}>
                             {product.name}
                           </h3>
-                          <p className="sg-product-category">
-                            {product.itemType || product.businessCategory || "Apparel"}
-                          </p>
                           <div className="sg-product-price-line">
                             <strong>{price}</strong>
                             <span> / {unit}</span>
@@ -1991,36 +1983,6 @@ export default function GuestMarketplace() {
                             {moqValue > 1 && unit === "pc" ? "s" : ""}
                           </p>
 
-                          <div className="sg-product-supplier-row">
-                            <span className="material-symbols-outlined sg-factory-ic" aria-hidden="true">
-                              factory
-                            </span>
-                            <span className="sg-supplier-name" title={supplierName}>
-                              {supplierName}
-                            </span>
-                            {org?.verificationStatus === "APPROVED" && (
-                              <span
-                                className="material-symbols-outlined sg-verified-ic"
-                                title="Verified Manufacturer"
-                                aria-label="Verified"
-                              >
-                                verified
-                              </span>
-                            )}
-                            {locationText && (
-                              <>
-                                <span
-                                  className="material-symbols-outlined sg-pin-ic"
-                                  aria-hidden="true"
-                                >
-                                  location_on
-                                </span>
-                                <span className="sg-supplier-loc" title={locationText}>
-                                  {locationText}
-                                </span>
-                              </>
-                            )}
-                          </div>
 
                           <div className={`sg-product-highlight ${badge.tone}`}>
                             <span className="sg-highlight-left">

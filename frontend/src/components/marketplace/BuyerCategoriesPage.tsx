@@ -81,6 +81,150 @@ function formatListingLabel(count: number | undefined): string | null {
   return count === 1 ? "1 listing" : `${count} listings`;
 }
 
+const CATEGORY_IMAGE_OVERRIDES: Record<string, string> = {
+  // Garments: use the matching local category photography.
+  "g-blazers": "/images/categories/v2/blazers.jpg",
+  "g-jeans": "/images/categories/v2/jeans.jpg",
+  "g-trousers": "/images/categories/garments/trousers.png",
+  "g-uniforms": "/images/categories/v2/school-uniforms.jpg",
+  "g-tops": "/images/categories/v2/kurtis.jpg",
+  "g-shorts": "/images/categories/v2/shorts.jpg",
+  "g-skirts": "/images/categories/v2/gowns.jpg",
+  "g-leggings": "/images/categories/v2/leggings.jpg",
+  "g-joggers": "/images/categories/v2/joggers.jpg",
+  "g-cargo-pants": "/images/categories/v2/cargo-pants.jpg",
+  "g-track-pants": "/images/categories/v2/track-pants.jpg",
+  "g-sweaters": "/images/categories/v2/sweaters.jpg",
+  "g-cardigans": "/images/categories/v2/cardigans.jpg",
+  "g-coats": "/images/categories/v2/coats.jpg",
+  "g-suits": "/images/categories/v2/blazers.jpg",
+  "g-ethnic": "/images/categories/ethnic-wear.png",
+  "g-activewear": "/images/categories/v2/sportswear.jpg",
+  "g-sportswear": "/images/categories/v2/sportswear.jpg",
+  "g-innerwear": "/images/categories/innerwear-and-loungewear.png",
+  "g-nightwear": "/images/categories/nightwear.png",
+  "g-coords": "/images/categories/v2/overalls.jpg",
+  "g-tank-tops": "/images/categories/t-shirts.png",
+  "g-jumpsuits": "/images/categories/v2/jumpsuits.jpg",
+  "g-overalls": "/images/categories/v2/overalls.jpg",
+  "g-swimwear": "/images/categories/v2/swimwear.jpg",
+  "g-maternity": "/images/categories/v2/gowns.jpg",
+
+  // Women's Wear: remove mismatched/generic assets and use category-specific images.
+  "ww-kurtis": "/images/categories/v2/kurtis.jpg",
+  "ww-dresses": "/images/categories/v2/gowns.jpg",
+  "ww-tops": "/images/categories/t-shirts.png",
+  "ww-coords": "/images/categories/v2/overalls.jpg",
+  "ww-skirts": "/images/categories/v2/gowns.jpg",
+  "ww-jeans": "/images/categories/v2/jeans.jpg",
+  "ww-trousers": "/images/categories/garments/trousers.png",
+  "ww-tshirts": "/images/categories/t-shirts.png",
+  "ww-shirts": "/images/categories/shirts.png",
+  "ww-hoodies": "/images/categories/hoodies-and-sweatshirts.png",
+  "ww-jackets": "/images/categories/jackets-and-coats.png",
+  "ww-ethnic": "/images/categories/ethnic-wear.png",
+  "ww-leggings": "/images/categories/v2/leggings.jpg",
+  "ww-palazzos": "/images/categories/garments/trousers.png",
+  "ww-shorts": "/images/categories/v2/shorts.jpg",
+  "ww-jumpsuits": "/images/categories/v2/jumpsuits.jpg",
+  "ww-gowns": "/images/categories/v2/gowns.jpg",
+  "ww-sarees": "/images/categories/v2/sarees.jpg",
+  "ww-lehengas": "/images/categories/v2/lehengas.jpg",
+  "ww-blouses": "/images/categories/v2/kurtis.jpg",
+  "ww-tunics": "/images/categories/v2/kurtis.jpg",
+  "ww-activewear": "/images/categories/v2/sportswear.jpg",
+  "ww-nightwear": "/images/categories/nightwear.png",
+  "ww-innerwear": "/images/categories/innerwear-and-loungewear.png",
+  "ww-sweaters": "/images/categories/v2/sweaters.jpg",
+  "ww-coats": "/images/categories/v2/coats.jpg",
+  "ww-uniforms": "/images/categories/v2/school-uniforms.jpg",
+
+  // Sampling: each sample tile should show the sample type, not an unrelated product.
+  "s-proto": "/images/categories/sampling/proto-sample.jpg",
+  "s-fit": "/images/categories/sampling/fit-sample.jpg",
+  "s-sizeset": "/images/categories/sampling/size-set.jpg",
+  "s-wash": "/images/categories/sampling/wash-sample.jpg",
+  "sc-tops": "/images/categories/sampling/tops.jpg",
+  "sc-bottoms": "/images/categories/sampling/bottoms.jpg",
+  "sc-dresses": "/images/categories/sampling/dresses.jpg",
+  "sc-outerwear": "/images/categories/sampling/outerwear.jpg",
+  "sc-fabrics": "/images/categories/v2/designer-fabrics.jpg",
+  "sc-trims": "/images/categories/v2/trim-samples.jpg",
+
+  // Men's Wear: fill icon-only tiles with the closest matching apparel photography.
+  "mw-jeans": "/images/categories/v2/jeans.jpg",
+  "mw-trousers": "/images/categories/garments/trousers.png",
+  "mw-shorts": "/images/categories/v2/shorts.jpg",
+  "mw-trackpants": "/images/categories/v2/track-pants.jpg",
+  "mw-suits": "/images/categories/v2/blazers.jpg",
+  "mw-blazers": "/images/categories/v2/blazers.jpg",
+  "mw-ethnic": "/images/categories/ethnic-wear.png",
+  "mw-innerwear": "/images/categories/innerwear-and-loungewear.png",
+  "mw-winter": "/images/categories/winter-wear.png",
+  "mw-uniforms": "/images/categories/uniforms-and-workwear.png",
+  "mw-joggers": "/images/categories/v2/joggers.jpg",
+  "mw-cargo": "/images/categories/v2/cargo-pants.jpg",
+  "mw-tracksuits": "/images/categories/v2/sportswear.jpg",
+  "mw-cardigans": "/images/categories/v2/cardigans.jpg",
+  "mw-coats": "/images/categories/v2/coats.jpg",
+  "mw-nightwear": "/images/categories/nightwear.png",
+  "mw-vests": "/images/categories/v2/vests.jpg",
+  "mw-workwear": "/images/uniforms-and-workwear.png",
+
+  // Fabrics: assign matching swatch/texture images to previously icon-only tiles.
+  "f-blended": "/images/categories/v2/blended-fabrics.jpg",
+  "f-spandex": "/images/categories/v2/spandex-elastane.jpg",
+  "f-satin": "/images/categories/v2/silk.png",
+  "f-chiffon": "/images/categories/v2/chiffon.jpg",
+  "f-georgette": "/images/categories/v2/chiffon.jpg",
+  "f-organza": "/images/categories/v2/organza.jpg",
+  "f-crepe": "/images/categories/v2/viscose.jpg",
+  "f-twill": "/images/categories/v2/twill.jpg",
+  "f-poplin": "/images/categories/fabrics/cotton.jpg",
+  "f-canvas": "/images/categories/v2/canvas.jpg",
+  "f-muslin": "/images/categories/v2/muslin.jpg",
+  "f-jersey": "/images/categories/v2/jersey.jpg",
+  "f-rib-knit": "/images/categories/knitted-fabrics.png",
+  "f-terry": "/images/categories/fabrics/knitted.jpg",
+  "f-nonwoven": "/images/categories/sustainable-materials.png",
+  "f-modal": "/images/categories/fabrics/viscose.jpg",
+  "f-tencel": "/images/categories/sustainable-materials.png",
+
+  // Trims: use the actual trim photography instead of generic icons/mismatched images.
+  "t-labels": "/images/categories/labels-and-tags.png",
+  "t-threads": "/images/categories/v2/threads.jpg",
+  "t-interlining": "/images/categories/v2/interlining-fusing.jpg",
+  "t-velcro": "/images/categories/v2/velcro.jpg",
+  "t-patches": "/images/categories/labels-and-tags.png",
+  "t-buckles": "/images/categories/textile-accessories.png",
+  "t-drawstrings": "/images/categories/trims/drawcords.jpg",
+  "t-piping": "/images/categories/trims/tapes.jpg",
+  "t-braids": "/images/categories/trims/ribbons.jpg",
+  "t-appliques": "/images/categories/v2/appliques.jpg",
+
+  // Kids: use dedicated kids' photography where available.
+  "kw-btshirts": "/images/categories/t-shirts.png",
+  "kw-bshirts": "/images/categories/shirts.png",
+  "kw-bsets": "/images/categories/kids-wear.png",
+  "kw-gdresses": "/images/categories/kids-wear.png",
+  "kw-gtops": "/images/categories/kids-wear.png",
+  "kw-gsets": "/images/categories/kids-wear.png",
+  "kw-uniforms": "/images/categories/v2/school-uniforms.jpg",
+  "kw-hoodies": "/images/categories/hoodies-and-sweatshirts.png",
+  "kw-jeans": "/images/categories/v2/jeans.jpg",
+  "kw-baby": "/images/categories/v2/baby-clothing.jpg",
+  "kw-winter": "/images/categories/winter-wear.png",
+  "kw-nightwear": "/images/categories/nightwear.png",
+  "kwa-0-2": "/images/categories/v2/baby-clothing.jpg",
+  "kwa-3-5": "/images/categories/v2/kids-3-5.jpg",
+  "kwa-6-9": "/images/categories/kids-wear.png",
+  "kwa-10-14": "/images/categories/kids-wear.png",
+};
+
+function getCategoryTileImage(item: CategoryTileItem): string | undefined {
+  return CATEGORY_IMAGE_OVERRIDES[item.id] || item.image;
+}
+
 export default function BuyerCategoriesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -583,6 +727,7 @@ export default function BuyerCategoriesPage() {
   }, [activeConfig, summary]);
 
   const renderTileCard = (item: CategoryTileItem, section: CategorySectionBlock) => {
+    const tileImage = getCategoryTileImage(item);
     const isHighlighted =
       Boolean(selectedSubcategoryLabel) &&
       selectedSubcategoryLabel.toLowerCase() === item.label.toLowerCase();
@@ -602,9 +747,9 @@ export default function BuyerCategoriesPage() {
               <span aria-hidden="true">→</span>
             </span>
           </span>
-          {item.image && (
+          {tileImage && (
             <span className="sg-seg-img-wrap">
-              <img src={item.image} alt={item.label} loading="lazy" />
+              <img src={tileImage} alt={item.label} loading="lazy" />
             </span>
           )}
         </button>
@@ -638,8 +783,8 @@ export default function BuyerCategoriesPage() {
           onClick={() => handleTileAction(item)}
         >
           <span className="sg-grid3-img-box">
-            {item.image ? (
-              <img src={item.image} alt={item.label} loading="lazy" />
+            {tileImage ? (
+              <img src={tileImage} alt={item.label} loading="lazy" />
             ) : (
               <span className="material-symbols-outlined">
                 {item.icon || "category"}
@@ -659,8 +804,8 @@ export default function BuyerCategoriesPage() {
         onClick={() => handleTileAction(item)}
       >
         <span className="sg-grid4-img-box">
-          {item.image ? (
-            <img src={item.image} alt={item.label} loading="lazy" />
+          {tileImage ? (
+            <img src={tileImage} alt={item.label} loading="lazy" />
           ) : (
             <span className="sg-grid4-icon-inner">
               <span className="material-symbols-outlined">
@@ -793,7 +938,12 @@ export default function BuyerCategoriesPage() {
         <div className="sg-cat-split">
           <aside className="sg-cat-sidebar" role="tablist" aria-label="Category sections">
             {CATEGORY_MODULE_SCREENS
-              .filter((tab) => tab.key !== "kids-wear" && !(isMobileWebViewport() && tab.key === "manufacturing"))
+              .filter(
+                (tab) =>
+                  tab.key !== "kids-wear" &&
+                  tab.key !== "more" &&
+                  !(isMobileWebViewport() && tab.key === "manufacturing")
+              )
               .map((tab) => {
               const isActive = tab.key === activeKey;
               const isForYou = tab.key === "all-categories";

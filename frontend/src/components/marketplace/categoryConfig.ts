@@ -237,6 +237,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-blazers",
             label: "Blazers",
+            image: "/images/categories/v2/blazers.jpg",
             icon: "dry_cleaning",
             action: {
               type: "products",
@@ -247,7 +248,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-jeans",
             label: "Jeans",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png",
+            image: "/images/categories/garments/jeans.png",
             action: {
               type: "products",
               label: "Jeans",
@@ -287,6 +288,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-tops",
             label: "Tops",
+            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/womens-wear/fusion-wear.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -297,6 +299,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-shorts",
             label: "Shorts",
+            image: "/images/categories/v2/shorts.jpg",
             icon: "apparel",
             action: {
               type: "products",
@@ -307,6 +310,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-skirts",
             label: "Skirts",
+            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/womens-wear/skirts.jpg",
             icon: "woman",
             action: {
               type: "products",
@@ -367,6 +371,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-cardigans",
             label: "Cardigans",
+            image: "/images/categories/v2/cardigans.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -447,6 +452,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-coords",
             label: "Co-ord Sets",
+            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/womens-wear/co-ords.jpg",
             icon: "styler",
             action: {
               type: "products",
@@ -467,6 +473,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "g-jumpsuits",
             label: "Jumpsuits",
+            image: "/images/categories/v2/jumpsuits.jpg",
             icon: "apparel",
             action: {
               type: "products",
@@ -692,6 +699,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "f-blended",
             label: "Blended Fabrics",
+            image: "/images/categories/v2/blended-fabrics.jpg",
             icon: "layers",
             action: {
               type: "products",
@@ -742,6 +750,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "f-organza",
             label: "Organza",
+            image: "/images/categories/v2/organza.jpg",
             icon: "layers",
             action: {
               type: "products",
@@ -782,6 +791,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "f-canvas",
             label: "Canvas",
+            image: "/images/categories/v2/canvas.jpg",
             icon: "grid",
             action: {
               type: "products",
@@ -1013,7 +1023,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "t-snaps",
             label: "Snaps",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/trims/buttons.jpg",
+            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/trims/snaps.jpg",
             action: {
               type: "products",
               label: "Snaps",
@@ -1053,6 +1063,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "t-threads",
             label: "Threads",
+            image: "/images/categories/v2/threads.jpg",
             icon: "layers",
             action: {
               type: "products",
@@ -1063,6 +1074,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "t-interlining",
             label: "Interlining & Fusing",
+            image: "/images/categories/v2/interlining-fusing.jpg",
             icon: "layers",
             action: {
               type: "products",
@@ -1073,6 +1085,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "t-velcro",
             label: "Velcro / Hook & Loop",
+            image: "/images/categories/v2/velcro.jpg",
             icon: "link",
             action: {
               type: "products",
@@ -1133,6 +1146,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "t-appliques",
             label: "Appliques",
+            image: "/images/categories/v2/appliques.jpg",
             icon: "shapes",
             action: {
               type: "products",
@@ -1282,6 +1296,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "sc-fabrics",
             label: "Fabric Samples",
+            image: "/images/categories/v2/designer-fabrics.jpg",
             icon: "category",
             action: {
               type: "products",
@@ -1292,6 +1307,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "sc-trims",
             label: "Trim Samples",
+            image: "/images/categories/v2/trim-samples.jpg",
             icon: "category",
             action: {
               type: "products",
@@ -1586,7 +1602,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "mw-jeans",
             label: "Jeans",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png",
+            image: "/images/categories/garments/jeans.png",
             action: {
               type: "products",
               label: "Men's Jeans",
@@ -1606,7 +1622,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "mw-shorts",
             label: "Shorts",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/kids-wear/boys-sets.jpg",
+            image: "/images/categories/v2/shorts.jpg",
             action: {
               type: "products",
               label: "Men's Shorts",
@@ -1636,6 +1652,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "mw-blazers",
             label: "Blazers",
+            image: "/images/categories/v2/blazers.jpg",
             icon: "dry_cleaning",
             action: {
               type: "products",
@@ -1716,6 +1733,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "mw-cardigans",
             label: "Cardigans",
+            image: "/images/categories/v2/cardigans.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1784,7 +1802,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-kurtis",
             label: "Kurtis",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/womens-wear/dresses.jpg",
+            image: "/images/categories/v2/kurtis.jpg",
             action: {
               type: "products",
               label: "Kurtis",
@@ -1834,7 +1852,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-jeans",
             label: "Jeans",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png",
+            image: "/images/categories/garments/jeans.png",
             action: {
               type: "products",
               label: "Women's Jeans",
@@ -1894,7 +1912,6 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-ethnic",
             label: "Ethnic Wear",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/mens-wear/ethnic-wear.jpg",
             action: {
               type: "products",
               label: "Women's Ethnic Wear",
@@ -1914,6 +1931,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-palazzos",
             label: "Palazzos",
+            image: "/images/categories/garments/trousers.png",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1924,6 +1942,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-shorts",
             label: "Shorts",
+            image: "/images/categories/v2/shorts.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1934,6 +1953,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-jumpsuits",
             label: "Jumpsuits",
+            image: "/images/categories/v2/jumpsuits.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1944,6 +1964,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-gowns",
             label: "Gowns",
+            image: "/images/categories/v2/gowns.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1954,6 +1975,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-sarees",
             label: "Sarees",
+            image: "/images/categories/v2/sarees.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1964,6 +1986,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-lehengas",
             label: "Lehengas",
+            image: "/images/categories/v2/lehengas.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -1984,6 +2007,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ww-tunics",
             label: "Tunics",
+            image: "/images/categories/v2/kurtis.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -2152,7 +2176,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "kw-jeans",
             label: "Jeans",
-            image: "https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/categories/garments/jeans.png",
+            image: "/images/categories/garments/jeans.png",
             action: {
               type: "products",
               label: "Kids Jeans",
@@ -2162,6 +2186,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "kw-baby",
             label: "Baby Clothing",
+            image: "/images/categories/v2/baby-clothing.jpg",
             icon: "stroller",
             action: {
               type: "products",
@@ -2198,6 +2223,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "kwa-0-2",
             label: "0–2 Years",
+            image: "/images/categories/v2/baby-clothing.jpg",
             icon: "child_friendly",
             action: {
               type: "products",
@@ -2208,6 +2234,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "kwa-3-5",
             label: "3–5 Years",
+            image: "/images/categories/v2/kids-3-5.jpg",
             icon: "toys",
             action: {
               type: "products",
@@ -2346,6 +2373,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ux-jeans",
             label: "Jeans",
+            image: "/images/categories/garments/jeans.png",
             icon: "checkroom",
             action: {
               type: "products",
@@ -2356,6 +2384,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ux-trousers",
             label: "Trousers",
+            image: "/images/categories/garments/trousers.png",
             icon: "checkroom",
             action: {
               type: "products",
@@ -2416,6 +2445,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "ux-cardigans",
             label: "Cardigans",
+            image: "/images/categories/v2/cardigans.jpg",
             icon: "checkroom",
             action: {
               type: "products",
@@ -2534,6 +2564,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "more-designer",
             label: "Designer Fabrics",
+            image: "/images/categories/v2/designer-fabrics.jpg",
             icon: "content_cut",
             action: {
               type: "products",
@@ -2590,6 +2621,7 @@ export const CATEGORY_MODULE_SCREENS: CategoryScreenConfig[] = [
           {
             id: "more-testing",
             label: "Fabric Testing",
+            image: "/images/categories/v2/blended-fabrics.jpg",
             icon: "science",
             action: {
               type: "service_modal",
