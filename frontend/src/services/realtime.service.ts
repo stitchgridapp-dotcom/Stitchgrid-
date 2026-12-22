@@ -53,6 +53,9 @@ class RealtimeClient {
       api.invalidateCache("/category-hub");
     } else if (t.startsWith("payment")) {
       api.invalidateCache("/purchase-orders");
+      api.invalidateCache("/payments");
+    } else if (t.startsWith("notification")) {
+      api.invalidateCache("/notifications");
     }
   }
 

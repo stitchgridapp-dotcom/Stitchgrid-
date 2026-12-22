@@ -44,7 +44,9 @@ export function SupplierQcSubmitModal({
   const [remarks, setRemarks] = useState("");
   const [checklist, setChecklist] = useState<Record<string, boolean>>({});
   const [photos, setPhotos] = useState<string[]>([]);
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const [defectPhotos, setDefectPhotos] = useState<string[]>([]);
+  const [defectPhotoPreviews, setDefectPhotoPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [formError, setFormError] = useState("");
@@ -75,6 +77,7 @@ export function SupplierQcSubmitModal({
     setFormError("");
     try {
       const urls: string[] = [];
+      const previewUrls: string[] = [];
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         const data = await readFileAsDataUrl(file);
@@ -84,11 +87,14 @@ export function SupplierQcSubmitModal({
           label: optional ? "QC Defect Photo" : "QC Inspection Photo",
         });
         urls.push(uploaded.storagePath);
+        previewUrls.push(uploaded.url || resolveSupplierOrderImage(uploaded.storagePath));
       }
       if (optional) {
         setDefectPhotos((prev) => [...prev, ...urls].slice(0, 8));
+        setDefectPhotoPreviews((prev) => [...prev, ...previewUrls].slice(0, 8));
       } else {
         setPhotos((prev) => [...prev, ...urls].slice(0, 12));
+        setPhotoPreviews((prev) => [...prev, ...previewUrls].slice(0, 12));
       }
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "Unable to upload photos.");
@@ -105,7 +111,9 @@ export function SupplierQcSubmitModal({
     setRemarks("");
     setChecklist({});
     setPhotos([]);
+    setPhotoPreviews([]);
     setDefectPhotos([]);
+    setDefectPhotoPreviews([]);
     setFormError("");
   };
 
@@ -303,13 +311,16 @@ export function SupplierQcSubmitModal({
               {photos.map((url, idx) => (
                 <div key={`${url}-${idx}`} className="relative h-[68px] w-[68px]">
                   <img
-                    src={url}
+                    src={photoPreviews[idx] || resolveSupplierOrderImage(url)}
                     alt={`QC photo ${idx + 1}`}
                     className="h-[68px] w-[68px] rounded-[9px] bg-[#FDFCF8] object-cover border border-[#E9DCCB]"
                   />
                   <button
                     type="button"
-                    onClick={() => setPhotos((prev) => prev.filter((_, j) => j !== idx))}
+                    onClick={() => {
+                      setPhotos((prev) => prev.filter((_, j) => j !== idx));
+                      setPhotoPreviews((prev) => prev.filter((_, j) => j !== idx));
+                    }}
                     aria-label="Remove photo"
                     className="absolute -right-1.5 -top-1.5 flex h-[21px] w-[21px] items-center justify-center rounded-full bg-[#D92D20] text-[12px] font-bold text-white"
                   >
@@ -353,13 +364,16 @@ export function SupplierQcSubmitModal({
               {defectPhotos.map((url, idx) => (
                 <div key={`${url}-${idx}`} className="relative h-[68px] w-[68px]">
                   <img
-                    src={url}
+                    src={defectPhotoPreviews[idx] || resolveSupplierOrderImage(url)}
                     alt={`Defect evidence ${idx + 1}`}
                     className="h-[68px] w-[68px] rounded-[9px] bg-[#FDFCF8] object-cover border border-[#E9DCCB]"
                   />
                   <button
                     type="button"
-                    onClick={() => setDefectPhotos((prev) => prev.filter((_, j) => j !== idx))}
+                    onClick={() => {
+                      setDefectPhotos((prev) => prev.filter((_, j) => j !== idx));
+                      setDefectPhotoPreviews((prev) => prev.filter((_, j) => j !== idx));
+                    }}
                     aria-label="Remove defect photo"
                     className="absolute -right-1.5 -top-1.5 flex h-[21px] w-[21px] items-center justify-center rounded-full bg-[#D92D20] text-[12px] font-bold text-white"
                   >

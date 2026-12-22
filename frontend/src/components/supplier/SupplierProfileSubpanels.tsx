@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
@@ -97,10 +98,10 @@ export function NotificationsModal({
   const router = useRouter();
   const [clearing, setClearing] = useState(false);
 
-  if (!visible) return null;
+  if (!visible || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-[#FDFCF8] md:hidden">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#FDFCF8] md:hidden">
       <PanelTopBar title="Notifications" onBack={onClose} />
       <div className="flex items-center justify-between border-b border-[#E9DCCB] bg-white px-4 py-2.5">
         <span className="text-[12px] font-semibold text-[#5C5852]">
@@ -182,7 +183,8 @@ export function NotificationsModal({
           })
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

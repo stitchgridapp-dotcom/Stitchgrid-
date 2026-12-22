@@ -21,6 +21,38 @@ type SupplierGroup = {
   items: CartItemDisplayRow[];
 };
 
+function RfqProductThumbnail({ product }: { product: CartItemDisplayRow["catalogItem"] }) {
+  const sources = Array.from(new Set(
+    [product.imageUrl, ...(product.images || []).map((image) => image.imageUrl)]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => resolveCartImageUrl(value))
+      .filter(Boolean)
+  ));
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="sg-ck-preview-tile" style={{ width: 52, height: 52, flex: "0 0 52px", overflow: "hidden" }}>
+      {sources.length > 0 && !failed ? (
+        <img
+          src={sources[sourceIndex]}
+          alt={product.name}
+          loading="lazy"
+          onError={() => {
+            if (sourceIndex + 1 < sources.length) setSourceIndex((index) => index + 1);
+            else setFailed(true);
+          }}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      ) : (
+        <span className="material-symbols-outlined" aria-label="Product image unavailable" style={{ color: "#9CA3AF" }}>
+          image
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function BuyerCartRfqPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -335,14 +367,11 @@ export default function BuyerCartRfqPage() {
 
                 {items.map((row) => {
                   const p = row.catalogItem;
-                  const photo = resolveCartImageUrl(p.imageUrl || p.images?.[0]?.imageUrl || "");
                   const unit = getProductBaseUnit(p, row.variantSelections?.unit);
                   return (
                     <div key={row.id} className="sg-ck-price-card">
                       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                        <div className="sg-ck-preview-tile" style={{ width: 52, height: 52 }}>
-                          {photo ? <img src={photo} alt={p.name} /> : null}
-                        </div>
+                        <RfqProductThumbnail product={p} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 13.5, fontWeight: 700, color: "#111827" }}>
                             {p.name}

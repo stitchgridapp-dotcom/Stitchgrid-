@@ -20,7 +20,17 @@ export function Topbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { notifications, unreadCount, markRead } = useNotifications();
+  const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
+
+  const toggleNotifications = () => {
+    const willOpen = !notificationsOpen;
+    setNotificationsOpen(willOpen);
+    if (willOpen && unreadCount > 0) {
+      void markAllRead().catch((error) => {
+        console.error("Failed to mark notifications as read:", error);
+      });
+    }
+  };
 
   const openNotification = async (notification: AppNotification) => {
     try {
@@ -158,7 +168,7 @@ export function Topbar() {
           {isBuyer ? (
             <button
               type="button"
-              onClick={() => setNotificationsOpen((open) => !open)}
+              onClick={toggleNotifications}
               className="w-10 h-10 rounded-full bg-transparent text-[#D68B0E] relative flex items-center justify-center border-0 shadow-none hover:bg-[#FDFCF8] transition-colors"
               title="Notifications"
               aria-label="Open notifications"
@@ -169,7 +179,7 @@ export function Topbar() {
           ) : (
             <button
               type="button"
-              onClick={() => setNotificationsOpen((open) => !open)}
+              onClick={toggleNotifications}
               className="relative flex h-10 w-10 items-center justify-center rounded-full active:opacity-70"
               title="Notifications"
               aria-label="Open notifications"
@@ -241,7 +251,7 @@ export function Topbar() {
           {/* Notifications */}
           <button
             type="button"
-            onClick={() => setNotificationsOpen((open) => !open)}
+            onClick={toggleNotifications}
             className="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors relative flex items-center justify-center"
             title="Notifications"
             aria-label="Open notifications"

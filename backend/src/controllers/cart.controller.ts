@@ -40,16 +40,36 @@ const cartInclude = {
   }
 };
 
+async function resolveCartProductMedia<T extends { imageUrl?: string | null; images?: Array<{ imageUrl: string }> }>(product: T): Promise<T> {
+  const resolve = async (value?: string | null) =>
+    value && isPrivateStoragePath(value) ? createPrivateMediaSignedUrl(value) : value;
+
+  return {
+    ...product,
+    imageUrl: await resolve(product.imageUrl),
+    ...(Array.isArray(product.images)
+      ? { images: await Promise.all(product.images.map(async image => ({
+          ...image,
+          imageUrl: (await resolve(image.imageUrl)) || image.imageUrl,
+        }))) }
+      : {}),
+  };
+}
+
 export async function getBuyerCart(req: Request, res: Response, next: NextFunction) {
   try {
     const buyerOrgId = String(req.query.organizationId || "");
     if (!buyerOrgId) throw new AppError(400, "Buyer organization ID is required");
     await requireBuyerMembership(req.auth!.userId, buyerOrgId);
-    const items = await prisma.cartItem.findMany({
+    const rows = await prisma.cartItem.findMany({
       where: { buyerOrgId },
       include: cartInclude,
       orderBy: { createdAt: "asc" }
     });
+    const items = await Promise.all(rows.map(async row => ({
+      ...row,
+      catalogItem: await resolveCartProductMedia(row.catalogItem),
+    })));
     return sendOk(res, { items, itemCount: items.length, totalQuantity: items.reduce((sum, row) => sum + row.quantity, 0) });
   } catch (error) { next(error); }
 }

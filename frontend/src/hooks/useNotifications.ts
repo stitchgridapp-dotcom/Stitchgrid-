@@ -174,6 +174,20 @@ export function useNotifications() {
     emitStore();
   }, []);
 
+  const markAllRead = useCallback(async () => {
+    if (!storeState.notifications.some((notification) => !notification.readAt)) return;
+    await api.patch("/notifications/read-all", {});
+    const nowIso = new Date().toISOString();
+    storeState = {
+      ...storeState,
+      notifications: storeState.notifications.map((notification) => ({
+        ...notification,
+        readAt: notification.readAt || nowIso,
+      })),
+    };
+    emitStore();
+  }, []);
+
   const clearAll = useCallback(async () => {
     await api.delete<{ deleted: number }>("/notifications");
     storeState = { ...storeState, notifications: [] };
@@ -187,6 +201,7 @@ export function useNotifications() {
     loading: state.loading,
     refresh,
     markRead,
+    markAllRead,
     clearAll,
   };
 }

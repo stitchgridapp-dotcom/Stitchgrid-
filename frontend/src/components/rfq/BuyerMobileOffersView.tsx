@@ -95,15 +95,41 @@ const formatDateLabel = (value?: string | null) => {
 
 const rfqCode = (id: string) => `RFQ-${String(id || "").slice(-4).toUpperCase()}`;
 
-const getSupplierImage = (quote: OfferQuote) => {
+const getSupplierImages = (quote: OfferQuote) => {
   const media = quote.supplier?.businessMedia || [];
-  const preferred = ["COMPANY_PHOTO", "FACTORY_PHOTO", "COMPANY_LOGO"];
-  for (const type of preferred) {
-    const found = media.find((item) => item.mediaType === type && item.url);
-    if (found) return resolveMediaUrl(found.url);
-  }
-  return "";
+  const preferred = ["COMPANY_LOGO", "COMPANY_PHOTO", "FACTORY_PHOTO"];
+  return Array.from(new Set(
+    preferred.flatMap((type) => media
+      .filter((item) => item.mediaType === type && item.url)
+      .map((item) => resolveMediaUrl(item.url))
+      .filter(Boolean))
+  ));
 };
+
+function SupplierLogo({ quote }: { quote: OfferQuote }) {
+  const images = getSupplierImages(quote);
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="w-16 h-16 rounded-[10px] bg-[#F8E0C8] overflow-hidden flex items-center justify-center shrink-0">
+      {images.length > 0 && !failed ? (
+        <img
+          src={images[index]}
+          alt={`${quote.supplier?.name || "Supplier"} logo`}
+          loading="lazy"
+          className="w-full h-full object-contain p-1"
+          onError={() => {
+            if (index + 1 < images.length) setIndex((current) => current + 1);
+            else setFailed(true);
+          }}
+        />
+      ) : (
+        <span className="material-symbols-outlined text-[22px] text-[#8F877D]">factory</span>
+      )}
+    </div>
+  );
+}
 
 const getUnitPrice = (quote: OfferQuote, quantity: number) => {
   const itemPrice = Number(quote.items?.[0]?.unitPrice || 0);
@@ -506,7 +532,6 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
                 {visibleQuotes.map((quote) => {
                   const isSelected = selectedQuoteId === quote.id;
                   const best = quote.id === bestValueId;
-                  const imageUrl = getSupplierImage(quote);
                   const rating = quote.supplier?.publicRating;
                   const price = getUnitPrice(
                     quote,
@@ -542,19 +567,7 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
                       )}
 
                       <div className="flex items-center gap-2.5">
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt={quote.supplier?.name || "Supplier"}
-                            className="w-16 h-16 rounded-[10px] bg-[#E9DCCB] object-cover shrink-0"
-                          />
-                        ) : (
-                          <div className="w-16 h-16 rounded-[10px] bg-[#E9DCCB] flex items-center justify-center shrink-0">
-                            <span className="material-symbols-outlined text-[22px] text-[#8F877D]">
-                              factory
-                            </span>
-                          </div>
-                        )}
+                        <SupplierLogo quote={quote} />
 
                         <div className="flex-1 min-w-0 space-y-0.5">
                           <div className="flex items-center gap-1">

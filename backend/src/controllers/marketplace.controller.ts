@@ -2253,14 +2253,16 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     if (input.status !== "ACCEPTED") {
       const recipientOrgId = supplier ? order.buyerOrgId : order.supplierOrgId;
       const recipientRole = supplier ? "BUYER" : "SUPPLIER";
-      const recipients = await prisma.organizationMember.findMany({ where: { organizationId: recipientOrgId, role: recipientRole, isActive: true }, select: { userId: true } });
+      const recipients = await prisma.organizationMember.findMany({ where: { organizationId: recipientOrgId, ...(input.status === "COMPLETED" ? {} : { role: recipientRole }), isActive: true }, select: { userId: true } });
       const titleByStatus: Record<string, string> = {
         SAMPLE_APPROVED: "Sample approved", PRODUCTION_STARTED: "Production started", IN_PRODUCTION: "Production progress updated",
         QC_PENDING: "Quality check started", QC: "Quality check updated", READY_TO_DISPATCH: "Order ready to dispatch",
-        DISPATCHED: "Order dispatched", DELIVERED: "Order delivered", COMPLETED: "Order completed", CANCELLED: "Order cancelled"
+        DISPATCHED: "Order dispatched", DELIVERED: "Order delivered", COMPLETED: "Payment released & order completed", CANCELLED: "Order cancelled"
       };
       const title = titleByStatus[input.status] || "Order status updated";
-      const body = `PO #${order.poNumber} status changed to ${input.status.replaceAll("_", " ")}${input.trackingNumber ? `. Tracking number: ${input.trackingNumber}` : ""}${input.note ? `. ${input.note}` : ""}`;
+      const body = input.status === "COMPLETED"
+        ? `The buyer has confirmed delivery and released payment for PO #${order.poNumber}. The order is now complete.`
+        : `PO #${order.poNumber} status changed to ${input.status.replaceAll("_", " ")}${input.trackingNumber ? `. Tracking number: ${input.trackingNumber}` : ""}${input.note ? `. ${input.note}` : ""}`;
       if (recipients.length) {
         await prisma.notification.createMany({ data: recipients.map(member => ({ userId: member.userId, title, body })) });
         recipients.forEach(member => emitToUser(member.userId, "notification:new", { orderId: order.id, status: input.status, title }));
