@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
+import { ArrowLeft, Volume2, VolumeX, Heart, Send, MoreHorizontal, ShoppingBag, BadgeCheck } from "lucide-react";
 
 type ReelProduct = {
-  catalogItem?: { id: string; name?: string; imageUrl?: string | null } | null;
+  catalogItem?: { id: string; name?: string; itemType?: string; imageUrl?: string | null } | null;
 };
 type SupplierReel = {
   id: string;
@@ -16,6 +17,7 @@ type SupplierReel = {
     id: string;
     name: string;
     verificationStatus?: string;
+    businessType?: string | null;
     businessMedia?: { url: string }[];
   };
   products?: ReelProduct[];
@@ -42,6 +44,11 @@ export default function ViralTrendsReels() {
   const [viewerIndex, setViewerIndex] = useState(0);
   const [muted, setMuted] = useState(true);
   const [dragStart, setDragStart] = useState<number | null>(null);
+  const [likedReels, setLikedReels] = useState<string[]>([]);
+  const [moreMenuReel, setMoreMenuReel] = useState<string | null>(null);
+  const [shopNotice, setShopNotice] = useState("");
+  const viewerListRef = useRef<HTMLDivElement | null>(null);
+
 
   const track = useCallback(async (reelId: string, eventType: "IMPRESSION" | "VIEW" | "CLICK", watchSeconds = 0) => {
     try {
@@ -72,6 +79,31 @@ export default function ViralTrendsReels() {
   }, []);
 
   useEffect(() => { void loadReels(); }, [loadReels]);
+
+  // Only the centre card plays automatically. Side cards remain paused.
+  // When the carousel moves, the newly-centred Reel starts muted and loops.
+  useEffect(() => {
+    const cards = document.querySelectorAll<HTMLVideoElement>(".sg-viral-card video");
+    cards.forEach((video) => {
+      const isCentreCard = Boolean(video.closest(".sg-viral-card.is-active"));
+      if (viewerOpen || !isCentreCard) {
+        video.pause();
+        return;
+      }
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      const playback = video.play();
+      if (playback && typeof playback.catch === "function") {
+        playback.catch(() => {
+          // Autoplay may be blocked by browser policy until a user gesture.
+        });
+      }
+    });
+    return () => {
+      cards.forEach((video) => video.pause());
+    };
+  }, [reels, activeIndex, viewerOpen]);
 
   useEffect(() => {
     const reel = reels[activeIndex];
@@ -108,6 +140,55 @@ export default function ViralTrendsReels() {
     router.push(`/buyer/supplier/${encodeURIComponent(reel.organization.id)}${guestSuffix}`);
   };
 
+  const openViewerAt = (index: number) => {
+    setViewerIndex(index);
+    setMuted(true);
+    setViewerOpen(true);
+  };
+
+  useEffect(() => {
+    if (!viewerOpen) return;
+    const videos = viewerListRef.current?.querySelectorAll<HTMLVideoElement>("video") ?? [];
+    videos.forEach((video, index) => {
+      video.muted = muted;
+      video.loop = true;
+      if (index === viewerIndex) {
+        void video.play().catch(() => undefined);
+      } else {
+        video.pause();
+      }
+    });
+    return () => videos.forEach((video) => video.pause());
+  }, [viewerOpen, viewerIndex, muted]);
+
+  useEffect(() => {
+    if (!viewerOpen || !viewerListRef.current) return;
+    const list = viewerListRef.current;
+    list.scrollTo({ top: viewerIndex * list.clientHeight, behavior: "auto" });
+  }, [viewerOpen]);
+
+  const shopReel = (reel: SupplierReel) => {
+    const productId = reel.products?.find((item) => item.catalogItem?.id)?.catalogItem?.id;
+    void track(reel.id, "CLICK");
+    const guestSuffix = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("guest") === "1" ? "?guest=1" : "";
+    if (productId) router.push(`/buyer/products/${encodeURIComponent(productId)}${guestSuffix}`);
+    else setShopNotice("This supplier has not linked a product to this Reel yet.");
+  };
+
+  const shareReel = async (reel: SupplierReel) => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (navigator.share) await navigator.share({ title: reel.title, text: reel.organization.name, url: shareUrl });
+      else if (navigator.clipboard) await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      // Share sheet dismissed; no action needed.
+    }
+  };
+
+  const toggleLike = (reelId: string) => {
+    setLikedReels((current) => current.includes(reelId) ? current.filter((id) => id !== reelId) : [...current, reelId]);
+  };
+
   const move = (direction: -1 | 1) => {
     if (reels.length < 2) return;
     setActiveIndex((current) => (current + direction + reels.length) % reels.length);
@@ -130,7 +211,7 @@ export default function ViralTrendsReels() {
             <h2><span>Viral</span> Trends</h2>
             <p>Discover what’s trending in fashion this week</p>
           </div>
-          <button className="sg-viral-watch" type="button" disabled={reels.length === 0} onClick={() => { setViewerIndex(activeIndex); setViewerOpen(true); }}>
+          <button className="sg-viral-watch" type="button" disabled={reels.length === 0} onClick={() => openViewerAt(0)}>
             <span className="sg-viral-play">▶</span> Watch All <span aria-hidden="true">→</span>
           </button>
         </div>
@@ -159,7 +240,7 @@ export default function ViralTrendsReels() {
               <article
                 key={reel.id}
                 className={`sg-viral-card ${side ? "is-side" : "is-active"} ${offset < 0 ? "is-left" : offset > 0 ? "is-right" : ""}`}
-                onClick={() => side ? move(offset < 0 ? -1 : 1) : openSupplier(reel)}
+                onClick={() => side ? move(offset < 0 ? -1 : 1) : openViewerAt(activeIndex)}
                 aria-label={`${reel.title} by ${reel.organization.name}`}
               >
                 <video
@@ -215,9 +296,9 @@ export default function ViralTrendsReels() {
 
       {viewerOpen && (
         <div className="sg-viral-viewer" role="dialog" aria-modal="true" aria-label="Supplier reels">
-          <button className="sg-viral-close" type="button" onClick={() => setViewerOpen(false)} aria-label="Close reels">×</button>
-          <button className="sg-viral-mute" type="button" onClick={() => setMuted((value) => !value)}>{muted ? "Sound off" : "Sound on"}</button>
-          <div className="sg-viral-viewer-list" onScroll={(event) => {
+
+          <header className="sg-viral-viewer-header"><button type="button" aria-label="Close reels" onClick={() => setViewerOpen(false)}><ArrowLeft size={23}/></button><strong>STITCH<span>GRID</span></strong><button type="button" aria-label="Toggle sound" onClick={() => setMuted((value) => !value)}>{muted ? <VolumeX size={21}/> : <Volume2 size={21}/>}</button></header>
+          <div className="sg-viral-viewer-list" ref={viewerListRef} onScroll={(event) => {
             const node = event.currentTarget;
             const next = Math.round(node.scrollTop / node.clientHeight);
             if (next !== viewerIndex) setViewerIndex(Math.max(0, Math.min(reels.length - 1, next)));
@@ -226,10 +307,25 @@ export default function ViralTrendsReels() {
               <div className="sg-viral-viewer-slide" key={reel.id}>
                 <video src={reel.videoUrl} muted={muted} loop playsInline autoPlay={index === viewerIndex} preload={Math.abs(index - viewerIndex) <= 1 ? "auto" : "none"} />
                 <div className="sg-viral-shade" />
+                <div className="sg-viral-viewer-actions">
+                  <button type="button" aria-label="Like Reel" onClick={() => toggleLike(reel.id)}><Heart size={29} fill={likedReels.includes(reel.id) ? "currentColor" : "none"} className={likedReels.includes(reel.id) ? "liked" : ""}/><small>{likedReels.includes(reel.id) ? "Liked" : "Like"}</small></button>
+                  <button type="button" aria-label="Share Reel" onClick={() => void shareReel(reel)}><Send size={27}/><small>Share</small></button>
+                  <button type="button" aria-label="More options" onClick={() => setMoreMenuReel(current => current === reel.id ? null : reel.id)}><MoreHorizontal size={29}/><small>More</small></button>
+                </div>
+                {moreMenuReel === reel.id && <div className="sg-viral-more-menu">
+                  <button type="button" onClick={() => { void shareReel(reel); setMoreMenuReel(null); }}>Share this Reel</button>
+                  <button type="button" onClick={() => { setShopNotice("Open a linked product to view the supplier storefront."); setMoreMenuReel(null); }}>Visit supplier profile</button>
+                  <button type="button" onClick={() => setMoreMenuReel(null)}>Cancel</button>
+                </div>}
+                {shopNotice && <div className="sg-viral-shop-notice" role="status">{shopNotice}<button type="button" onClick={() => setShopNotice("")}>×</button></div>}
                 <div className="sg-viral-viewer-info">
-                  <span className="sg-viral-viewer-name">{reel.organization.name}{reel.organization.verificationStatus === "APPROVED" ? "  ✓ Verified" : ""}</span>
-                  <h3>{reel.title}</h3>
-                  <button className="sg-viral-shop" type="button" onClick={() => openSupplier(reel)}>{reel.products?.some((item) => item.catalogItem?.id) ? "View Product" : "View Supplier"} <span>→</span></button>
+                  <button className="sg-viral-viewer-name" type="button" onClick={() => setShopNotice("Open a linked product to view the supplier storefront.")}> 
+                    {reel.organization.businessMedia?.[0]?.url ? <img src={reel.organization.businessMedia[0].url} alt="" /> : <span className="sg-viral-viewer-avatar">S</span>}
+                    <span>{reel.organization.name}</span>{reel.organization.verificationStatus === "APPROVED" && <b><BadgeCheck size={15}/></b>}
+                  </button>
+                  <strong className="sg-viral-viewer-category">{reel.products?.find(item => item.catalogItem)?.catalogItem?.itemType || reel.organization.businessType || "Supplier story"}</strong>
+                  <p>{reel.title}</p>
+                  <button className="sg-viral-viewer-shop" type="button" onClick={() => shopReel(reel)}><ShoppingBag size={18}/> Shop Now <span>→</span></button>
                 </div>
               </div>
             ))}
@@ -281,7 +377,19 @@ export default function ViralTrendsReels() {
         .sg-viral-viewer{position:fixed;z-index:99999;inset:0;background:#090909;color:#fff}
         .sg-viral-viewer-list{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}
         .sg-viral-viewer-slide{position:relative;height:100dvh;scroll-snap-align:start;background:#111}
-        .sg-viral-viewer-info{position:absolute;left:22px;right:22px;bottom:54px;display:grid;gap:12px}
+        .sg-viral-viewer-info{position:absolute;left:18px;right:18px;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:9px;z-index:2}.sg-viral-viewer-header{position:absolute;z-index:5;top:0;left:0;right:0;height:70px;padding:env(safe-area-inset-top) 18px 0;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.24),transparent)}.sg-viral-viewer-header button{border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.42);color:white;border-radius:50%;width:40px;height:40px;display:grid;place-items:center}.sg-viral-viewer-header strong{font-size:18px;letter-spacing:.4px;text-shadow:0 2px 8px #000}.sg-viral-viewer-header strong span{color:#d68b0e}.sg-viral-viewer-shop{width:100%;border:0;border-radius:13px;padding:14px 16px;background:linear-gradient(100deg,#bd7807,#e5a20f);color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 7px 22px rgba(0,0,0,.28)}.sg-viral-viewer-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.18),transparent 35%,rgba(0,0,0,.2) 56%,rgba(0,0,0,.78))}.sg-viral-more-menu{position:absolute;right:15px;bottom:255px;z-index:6;min-width:185px;padding:7px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(25,23,20,.94);box-shadow:0 12px 35px rgba(0,0,0,.35);backdrop-filter:blur(14px)}.sg-viral-more-menu button{display:block;width:100%;padding:11px 10px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:left;font-size:12px;font-weight:650}.sg-viral-more-menu button:active{background:rgba(255,255,255,.12)}.sg-viral-shop-notice{position:absolute;z-index:8;left:16px;right:16px;bottom:205px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(22,20,18,.94);color:#fff;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3)}.sg-viral-shop-notice button{flex-shrink:0;border:0;background:transparent;color:#fff;font-size:20px}
+        .sg-viral-viewer-actions{position:absolute;right:16px;bottom:205px;z-index:4;display:grid;gap:20px}
+        .sg-viral-viewer-actions button{display:grid;justify-items:center;gap:3px;border:0;background:transparent;color:#fff;font-size:29px;text-shadow:0 1px 5px #000}
+        .sg-viral-viewer-actions small{font-size:10px;font-weight:700}
+        .sg-viral-viewer-actions .liked{color:#ff526b}
+        .sg-viral-viewer-info{left:18px;right:18px;bottom:28px;gap:9px}
+        .sg-viral-viewer-name{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;border:0;background:transparent;color:#fff;text-align:left;font-size:14px;font-weight:750}
+        .sg-viral-viewer-name img,.sg-viral-viewer-avatar{width:34px;height:34px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#f8e0c8;color:#8b5c0b;display:grid;place-items:center}
+        .sg-viral-viewer-name b{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#d68b0e;color:#fff;font-size:10px}
+        .sg-viral-viewer-category{color:#fff;font-size:14px;font-weight:800}
+        .sg-viral-viewer-info p{margin:0;color:#fff;font-size:13px;line-height:1.4}
+        .sg-viral-viewer-shop{min-height:50px;margin-top:5px;border:0;border-radius:13px;background:#d68b0e;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+        .sg-viral-viewer-shop:disabled{opacity:.55}
         .sg-viral-viewer-info h3{margin:0;font-size:22px}
         .sg-viral-viewer-name{font-size:13px;font-weight:700}
         .sg-viral-close,.sg-viral-mute{position:absolute;z-index:2;top:18px;border:1px solid rgba(255,255,255,.4);border-radius:30px;background:rgba(0,0,0,.4);color:#fff;padding:7px 12px}
