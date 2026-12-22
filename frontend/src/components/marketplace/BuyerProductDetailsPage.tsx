@@ -43,8 +43,8 @@ const KeyAttributesModal = dynamic(
   () => import("./ProductDetailModals").then((m) => m.KeyAttributesModal),
   { ssr: false }
 );
-const SupplierAndReviewsModal = dynamic(
-  () => import("./ProductDetailModals").then((m) => m.SupplierAndReviewsModal),
+const SupplierStorefrontModal = dynamic(
+  () => import("./SupplierStorefrontModal"),
   { ssr: false }
 );
 const VariantCartModal = dynamic(
@@ -1905,7 +1905,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
             }}
           />
 
-          <SupplierAndReviewsModal
+          <SupplierStorefrontModal
             open={supplierModalState.open}
             initialTab={supplierModalState.tab}
             organizationId={org?.id || ""}
@@ -1915,7 +1915,12 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
             productReviews={product.productReviews || []}
             supplierReviews={product.supplierReviews || []}
             supplierRating={product.supplierRating}
+            cartCount={cartItems.length}
+            wishlistCount={wishlistIds.length}
+            guestMode={!auth.isBuyer}
             onSelectProduct={navigateToProduct}
+            onSendDirectRfq={() => setOrderModalOpen(true)}
+            onMessageSupplier={() => void handleChatWithSupplier()}
             onReviewSubmitted={() => void loadProduct()}
             onClose={() => setSupplierModalState((prev) => ({ ...prev, open: false }))}
           />

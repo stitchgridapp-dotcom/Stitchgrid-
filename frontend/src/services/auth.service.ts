@@ -52,6 +52,7 @@ export const authService = {
   signup: async (data: SignupInput): Promise<AuthSessionResponse> => {
     const res = await api.post<AuthSessionResponse>("/auth/signup", data);
     if (typeof window !== "undefined" && res.accessToken) {
+      api.invalidateCache();
       localStorage.setItem("sg_token", res.accessToken);
       if (res.refreshToken) localStorage.setItem("sg_refresh_token", res.refreshToken);
       localStorage.setItem("sg_user", JSON.stringify(res.user));
@@ -65,6 +66,7 @@ export const authService = {
   login: async (identifier: string, password: string): Promise<AuthSessionResponse> => {
     const res = await api.post<AuthSessionResponse>("/auth/login", { identifier, password });
     if (typeof window !== "undefined" && res.accessToken) {
+      api.invalidateCache();
       localStorage.setItem("sg_token", res.accessToken);
       if (res.refreshToken) localStorage.setItem("sg_refresh_token", res.refreshToken);
       localStorage.setItem("sg_user", JSON.stringify(res.user));
@@ -78,6 +80,7 @@ export const authService = {
   googleLogin: async (data: { credential: string }) => {
     const res = await api.post<AuthSessionResponse & { requiresOnboarding: boolean }>("/auth/google", data);
     if (typeof window !== "undefined" && res.accessToken) {
+      api.invalidateCache();
       localStorage.setItem("sg_token", res.accessToken);
       if (res.refreshToken) localStorage.setItem("sg_refresh_token", res.refreshToken);
       localStorage.setItem("sg_user", JSON.stringify(res.user));
@@ -111,6 +114,7 @@ export const authService = {
       role,
     });
     if (typeof window !== "undefined" && res.accessToken) {
+      api.invalidateCache();
       localStorage.setItem("sg_token", res.accessToken);
       if (res.refreshToken) localStorage.setItem("sg_refresh_token", res.refreshToken);
       localStorage.setItem("sg_user", JSON.stringify(res.user));
@@ -159,6 +163,7 @@ export const authService = {
       activeMembership: Membership;
     }>("/auth/switch-context", { organizationId, role });
     if (typeof window !== "undefined") {
+      api.invalidateCache();
       localStorage.setItem("sg_token", res.accessToken);
       if (res.refreshToken) localStorage.setItem("sg_refresh_token", res.refreshToken);
       localStorage.setItem("sg_membership", JSON.stringify(res.activeMembership));
@@ -183,6 +188,7 @@ export const authService = {
 
   logout: () => {
     if (typeof window !== "undefined") {
+      api.invalidateCache();
       void api.post("/auth/logout", {}).catch(() => undefined);
       localStorage.removeItem("sg_token");
       localStorage.removeItem("sg_refresh_token");

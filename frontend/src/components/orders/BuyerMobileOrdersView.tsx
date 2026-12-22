@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/services/api";
 import { readBuyerAuthScope } from "@/services/buyerCheckout.service";
@@ -44,6 +44,7 @@ type OrderQcReport = {
   defectiveQuantity: number;
   checklist?: Record<string, boolean>;
   photos?: string[];
+  defectivePhotos?: string[];
   remarks?: string | null;
   submittedAt: string;
 };
@@ -426,6 +427,9 @@ export function BuyerMobileOrdersView() {
   const [supplierSheetOpen, setSupplierSheetOpen] = useState(false);
   const [qcModalOrder, setQcModalOrder] = useState<BuyerOrderRecord | null>(null);
   const [qcFeedback, setQcFeedback] = useState("");
+  const [qcGalleryOpen, setQcGalleryOpen] = useState(false);
+  const [qcImageIndex, setQcImageIndex] = useState(0);
+  const qcTouchStartX = useRef<number | null>(null);
   const [reviewModalOrder, setReviewModalOrder] = useState<BuyerOrderRecord | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
@@ -447,7 +451,6 @@ export function BuyerMobileOrdersView() {
   }, [filterParamRaw]);
 
   const loadOrders = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
     setError("");
     try {
       const scope = readBuyerAuthScope();
@@ -457,8 +460,35 @@ export function BuyerMobileOrdersView() {
         return;
       }
 
-      const [poList, sampleList, payDash] = await Promise.all([
-        api.get<BuyerOrderRecord[]>("/purchase-orders"),
+      const cachedPoList = api.getCached<BuyerOrderRecord[]>("/purchase-orders");
+      if (cachedPoList && !quiet) {
+        setOrders(cachedPoList.filter((o) => o.buyerOrgId === scope.buyerOrgId));
+        setLoading(false);
+      } else if (!quiet) {
+        setLoading(true);
+      }
+
+      // Critical path first: render orders immediately once /purchase-orders resolves
+      const poList = await api.get<BuyerOrderRecord[]>("/purchase-orders");
+      const baseOrders = (Array.isArray(poList) ? poList : []).filter(
+        (o) => o.buyerOrgId === scope.buyerOrgId
+      );
+      setOrders((prev) => {
+        const prevMap = new Map(prev.map((o) => [o.id, o]));
+        return baseOrders.map((o) => {
+          const old = prevMap.get(o.id);
+          return {
+            ...o,
+            samples: old?.samples || o.samples || [],
+            paymentPlan: old?.paymentPlan || null,
+            paymentTransactions: old?.paymentTransactions || [],
+          };
+        });
+      });
+      setLoading(false);
+
+      // Enrich secondary sample & payment data in the background without blocking initial render
+      const [sampleList, payDash] = await Promise.all([
         api.get<OrderSampleInfo[]>("/samples").catch(() => [] as OrderSampleInfo[]),
         api.get<{ orders?: BuyerOrderRecord[] }>("/payments/dashboard").catch(() => ({ orders: [] })),
       ]);
@@ -478,9 +508,8 @@ export function BuyerMobileOrdersView() {
         if (p?.buyerOrgId === scope.buyerOrgId) payByOrder.set(p.id, p);
       }
 
-      const merged = (Array.isArray(poList) ? poList : [])
-        .filter((o) => o.buyerOrgId === scope.buyerOrgId)
-        .map((o) => {
+      setOrders(
+        baseOrders.map((o) => {
           const pay = payByOrder.get(o.id);
           return {
             ...o,
@@ -488,15 +517,17 @@ export function BuyerMobileOrdersView() {
             paymentPlan: pay?.paymentPlan || null,
             paymentTransactions: pay?.paymentTransactions || [],
           };
-        });
-
-      setOrders(merged);
+        })
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load your purchase orders.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const ordersRef = useRef<BuyerOrderRecord[]>([]);
+  ordersRef.current = orders;
 
   useEffect(() => {
     void loadOrders(false);
@@ -508,41 +539,79 @@ export function BuyerMobileOrdersView() {
     pollIntervalMs: 25000,
   });
 
-  // Load full single-order details (with full events timeline) whenever orderIdParam is active
+  useEffect(() => {
+    if (!qcModalOrder) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (qcGalleryOpen) setQcGalleryOpen(false);
+        else if (!busyId) setQcModalOrder(null);
+      }
+      if (!qcGalleryOpen) return;
+      const activeReport = qcModalOrder.qcReports?.find((item) => item.status === "SUBMITTED") || qcModalOrder.qcReports?.[0];
+      const imageCount = [...(activeReport?.photos || []), ...(activeReport?.defectivePhotos || [])].filter((url, index, all) => !!url && all.indexOf(url) === index).length;
+      if (event.key === "ArrowRight") setQcImageIndex((current) => Math.min(Math.max(0, imageCount - 1), current + 1));
+      if (event.key === "ArrowLeft") setQcImageIndex((current) => Math.max(0, current - 1));
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [qcModalOrder, qcGalleryOpen, busyId]);
+
+  // Load full single-order details only when orderIdParam changes (never re-fetch on background list polls)
   useEffect(() => {
     if (!orderIdParam) {
       setSelectedOrderDetail(null);
       return;
     }
-    let cancelled = false;
-    setDetailLoading(true);
-    const listMatch = orders.find((o) => o.id === orderIdParam);
+    const controller = new AbortController();
+    const listMatch = ordersRef.current.find((o) => o.id === orderIdParam);
     if (listMatch) setSelectedOrderDetail(listMatch);
 
+    const detailPath = `/purchase-orders/${encodeURIComponent(orderIdParam)}`;
+    const cachedDetail = api.getCached<BuyerOrderRecord>(detailPath);
+    if (cachedDetail) {
+      setSelectedOrderDetail({
+        ...cachedDetail,
+        quotation: cachedDetail.quotation || listMatch?.quotation || null,
+        samples: listMatch?.samples || cachedDetail.samples || [],
+        paymentPlan: listMatch?.paymentPlan || null,
+        paymentTransactions: listMatch?.paymentTransactions || [],
+        buyerReviewSubmitted: listMatch?.buyerReviewSubmitted ?? cachedDetail.buyerReviewSubmitted,
+      });
+      setDetailLoading(false);
+    } else {
+      setDetailLoading(true);
+    }
+
     api
-      .get<BuyerOrderRecord>(`/purchase-orders/${encodeURIComponent(orderIdParam)}`)
+      .get<BuyerOrderRecord>(detailPath, { signal: controller.signal })
       .then((detail) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
+        const latestMatch = ordersRef.current.find((o) => o.id === orderIdParam) || listMatch;
         setSelectedOrderDetail({
           ...detail,
-          quotation: detail.quotation || listMatch?.quotation || null,
-          samples: listMatch?.samples || detail.samples || [],
-          paymentPlan: listMatch?.paymentPlan || null,
-          paymentTransactions: listMatch?.paymentTransactions || [],
-          buyerReviewSubmitted: listMatch?.buyerReviewSubmitted ?? detail.buyerReviewSubmitted,
+          quotation: detail.quotation || latestMatch?.quotation || null,
+          samples: latestMatch?.samples || detail.samples || [],
+          paymentPlan: latestMatch?.paymentPlan || null,
+          paymentTransactions: latestMatch?.paymentTransactions || [],
+          buyerReviewSubmitted: latestMatch?.buyerReviewSubmitted ?? detail.buyerReviewSubmitted,
         });
       })
       .catch(() => {
         // Fallback to listMatch if already loaded
       })
       .finally(() => {
-        if (!cancelled) setDetailLoading(false);
+        if (!controller.signal.aborted) setDetailLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
-  }, [orderIdParam, orders]);
+  }, [orderIdParam]);
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -638,6 +707,7 @@ export function BuyerMobileOrdersView() {
         feedback: qcFeedback.trim() || undefined,
       });
       setQcModalOrder(null);
+      setQcGalleryOpen(false);
       setQcFeedback("");
       await loadOrders(true);
       showToast(
@@ -1184,101 +1254,122 @@ export function BuyerMobileOrdersView() {
           </div>
         )}
 
-        {/* QC Inspection Review Modal */}
-        {qcModalOrder && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Review Quality Check"
-            className="fixed inset-0 z-[75] bg-[#17181C]/50 flex items-end justify-center"
-            onClick={() => !busyId && setQcModalOrder(null)}
-          >
-            <div
-              className="w-full max-w-[516px] bg-white rounded-t-[24px] px-4 pt-3 pb-6 max-h-[85dvh] overflow-y-auto space-y-3.5"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="w-10 h-1 rounded-full bg-[#E9DCCB] mx-auto" />
-              <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-extrabold text-[#17181C]">
-                  Quality Inspection Review
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setQcModalOrder(null)}
-                  className="w-8 h-8 flex items-center justify-center text-[#5C5852]"
-                >
-                  <span className="material-symbols-outlined text-[21px]">close</span>
-                </button>
-              </div>
-              {pendingQcReport && (
-                <>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-[#FDFCF8] border border-[#E9DCCB] p-2.5">
-                      <p className="text-[11px] text-[#6E685F]">Inspected</p>
-                      <p className="text-[14px] font-extrabold text-[#17181C]">
-                        {pendingQcReport.inspectedQuantity}
-                      </p>
+        {/* Full-page QC Review */}
+        {qcModalOrder && (() => {
+          const report = qcModalOrder.qcReports?.find((item) => item.status === "SUBMITTED") || qcModalOrder.qcReports?.[0];
+          const qcImages = [...(report?.photos || []), ...(report?.defectivePhotos || [])]
+            .filter((url, index, all) => !!url && all.indexOf(url) === index)
+            .map(resolveMediaUrl);
+          const firstItem = qcModalOrder.items?.[0];
+          const productTitle = firstItem?.name || qcModalOrder.quotation?.rfq?.title || "Production Order";
+          const productImage = getOrderImage(qcModalOrder);
+          const unitPrice = Number(firstItem?.unitPrice || 0);
+          const money = (value: number | string) => {
+            try { return new Intl.NumberFormat("en-IN", { style: "currency", currency: qcModalOrder.currency || "INR", maximumFractionDigits: 0 }).format(Number(value || 0)); }
+            catch { return `₹${Number(value || 0).toLocaleString("en-IN")}`; }
+          };
+          return (
+            <div role="dialog" aria-modal="true" aria-label="Quality Check" className="fixed inset-0 z-[100] bg-[#FDFCF8] text-[#17181C]">
+              <div className="mx-auto flex h-full w-full max-w-[516px] flex-col bg-[#FDFCF8]">
+                <header className="shrink-0 border-b border-[#E9DCCB] bg-white">
+                  <div className="flex h-[58px] items-center justify-between px-4">
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => setQcModalOrder(null)} aria-label="Back to order" className="grid h-10 w-8 place-items-center text-[#17181C]"><span className="material-symbols-outlined text-[23px]">arrow_back</span></button>
+                      <span className="text-[19px] font-extrabold tracking-tight">STITCH<span className="text-[#D68B0E]">GRID</span></span>
                     </div>
-                    <div className="rounded-xl bg-[#E8F6EF] p-2.5">
-                      <p className="text-[11px] text-[#008F55]">Passed</p>
-                      <p className="text-[14px] font-extrabold text-[#008F55]">
-                        {pendingQcReport.passedQuantity}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-[#FEEBEB] p-2.5">
-                      <p className="text-[11px] text-[#B42318]">Defective</p>
-                      <p className="text-[14px] font-extrabold text-[#B42318]">
-                        {pendingQcReport.defectiveQuantity}
-                      </p>
-                    </div>
+                    <button type="button" onClick={() => { setQcModalOrder(null); setQcGalleryOpen(false); }} aria-label="Close quality check" className="grid h-10 w-10 place-items-center text-[#5C5852]">
+                      <span className="material-symbols-outlined text-[25px]">close</span>
+                    </button>
                   </div>
-                  {pendingQcReport.remarks && (
-                    <p className="text-[12.5px] text-[#5C5852] bg-[#FDFCF8] p-3 rounded-xl border border-[#E9DCCB]">
-                      {pendingQcReport.remarks}
-                    </p>
-                  )}
-                  {!!pendingQcReport.photos?.length && (
-                    <div className="flex gap-2 overflow-x-auto pb-1">
-                      {pendingQcReport.photos.map((url, idx) => (
-                        <img
-                          key={idx}
-                          src={resolveMediaUrl(url)}
-                          alt={`QC ${idx + 1}`}
-                          className="w-20 h-20 rounded-xl object-cover border border-[#E9DCCB] shrink-0"
-                        />
-                      ))}
+                  <div className="px-4 pb-3">
+                    <h2 className="text-[19px] font-extrabold">Quality Check</h2>
+                    <p className="text-[12.5px] text-[#5C5852]">Order #{qcModalOrder.poNumber}</p>
+                  </div>
+                </header>
+
+                <main className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-5">
+                  <section className="flex items-center gap-3 rounded-[17px] border border-[#E9DCCB] bg-white p-3 shadow-[0_2px_8px_rgba(23,24,28,0.04)]">
+                    <div className="grid h-[92px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-xl bg-[#FDFCF8]">
+                      {productImage ? <img src={productImage} alt={productTitle} className="h-full w-full object-contain" /> : <span className="material-symbols-outlined text-[34px] text-[#D68B0E]">checkroom</span>}
                     </div>
-                  )}
-                </>
-              )}
-              <textarea
-                rows={2}
-                value={qcFeedback}
-                onChange={(e) => setQcFeedback(e.target.value)}
-                placeholder="Optional feedback (required if requesting recheck)..."
-                className="w-full rounded-xl border border-[#E9DCCB] px-3 py-2 text-[12.5px] outline-none focus:border-[#D68B0E]"
-              />
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled={!!busyId}
-                  onClick={() => void handleReviewQc("REJECT")}
-                  className="h-11 rounded-xl border border-rose-300 text-rose-700 text-[13px] font-bold"
-                >
-                  Request Recheck
-                </button>
-                <button
-                  type="button"
-                  disabled={!!busyId}
-                  onClick={() => void handleReviewQc("APPROVE")}
-                  className="h-11 rounded-xl bg-[#008F55] text-white text-[13px] font-bold"
-                >
-                  Approve QC
-                </button>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-[15px] font-extrabold leading-5">{productTitle}</h3>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <span className="rounded-full bg-[#FFF1D8] px-2.5 py-1 text-[11px] font-bold text-[#A66B08]">Quality Check</span>
+                        <span className="rounded-full bg-[#F4F1EB] px-2.5 py-1 text-[11px] font-medium text-[#5C5852]">PO: {qcModalOrder.poNumber}</span>
+                      </div>
+                      <p className="mt-1.5 text-[12px] text-[#5C5852]">Qty: {Number(firstItem?.quantity || report?.totalQuantity || 0).toLocaleString("en-IN")} pcs{unitPrice > 0 ? `  |  Unit Price: ${money(unitPrice)}` : ""}</p>
+                      <p className="mt-0.5 text-[20px] font-extrabold">{money(qcModalOrder.totalAmount)}</p>
+                    </div>
+                  </section>
+
+                  {report && <>
+                    <section className="rounded-[17px] border border-[#E9DCCB] bg-white p-3 shadow-[0_2px_8px_rgba(23,24,28,0.04)]">
+                      <h3 className="mb-3 flex items-center gap-2 text-[15px] font-extrabold"><span className="material-symbols-outlined text-[22px] text-[#B87409]">verified_user</span>Quality Inspection Result</h3>
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="rounded-xl border border-[#E9DCCB] bg-[#FDFCF8] p-2.5"><p className="text-[11px] text-[#6E685F]">Inspected</p><p className="text-[22px] font-extrabold">{report.inspectedQuantity}</p></div>
+                        <div className="rounded-xl bg-[#E8F6EF] p-2.5"><p className="text-[11px] text-[#008F55]">Passed</p><p className="text-[22px] font-extrabold text-[#008F55]">{report.passedQuantity}</p></div>
+                        <div className="rounded-xl bg-[#FDECEC] p-2.5"><p className="text-[11px] text-[#B42318]">Defective</p><p className="text-[22px] font-extrabold text-[#B42318]">{report.defectiveQuantity}</p></div>
+                      </div>
+                    </section>
+
+                    <section className="overflow-hidden rounded-[17px] border border-[#E9DCCB] bg-white shadow-[0_2px_8px_rgba(23,24,28,0.04)]">
+                      <div className="flex items-center justify-between gap-2 border-b border-[#E9DCCB] px-3 py-3">
+                        <h3 className="flex items-center gap-2 text-[14px] font-extrabold"><span className="material-symbols-outlined text-[21px] text-[#B87409]">description</span>Supplier's Quality Check Quote</h3>
+                        <span className="shrink-0 rounded-full bg-[#FFF1D8] px-2 py-1 text-[10px] font-bold text-[#A66B08]">Submitted by Supplier</span>
+                      </div>
+                      <div className="divide-y divide-[#EEE7DC] text-[12.5px]">
+                        {[
+                          ["Total Quantity", `${report.totalQuantity} pcs`],
+                          ["Inspection Date", report.submittedAt ? new Date(report.submittedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"],
+                          ["Inspected Qty", `${report.inspectedQuantity} pcs`],
+                          ["Passed Qty", `${report.passedQuantity} pcs`],
+                          ["Defective Qty", `${report.defectiveQuantity} pcs`],
+                          ["Defect Remarks", report.defectiveQuantity > 0 ? (report.remarks || "Supplier did not add defect remarks.") : "—"],
+                        ].map(([label, value]) => <div key={label} className="grid grid-cols-[42%_58%]"><span className="bg-[#FDF8EF] px-3 py-2 text-[#5C5852]">{label}</span><span className="px-3 py-2 font-semibold text-[#17181C]">{value}</span></div>)}
+                        <div className="grid grid-cols-[42%_58%]"><span className="bg-[#FDF8EF] px-3 py-2 text-[#5C5852]">Supplier Notes</span><span className="px-3 py-2 font-medium leading-5 text-[#17181C]">{report.remarks?.trim() || "No additional notes submitted."}</span></div>
+                      </div>
+                    </section>
+
+                    <section className="rounded-[17px] border border-[#E9DCCB] bg-white p-3 shadow-[0_2px_8px_rgba(23,24,28,0.04)]">
+                      <h3 className="mb-3 flex items-center gap-2 text-[14px] font-extrabold"><span className="material-symbols-outlined text-[21px] text-[#B87409]">photo_library</span>Inspection Images ({qcImages.length})</h3>
+                      {qcImages.length ? <div className="grid grid-cols-4 gap-2">
+                        {qcImages.map((url, index) => <button key={url + index} type="button" onClick={() => { setQcImageIndex(index); setQcGalleryOpen(true); }} aria-label={`View inspection image ${index + 1}`} className="aspect-square overflow-hidden rounded-xl border border-[#E9DCCB] bg-[#FDFCF8] focus:outline-none focus:ring-2 focus:ring-[#D68B0E]"><img src={url} alt={`QC inspection ${index + 1}`} className="h-full w-full object-cover" /></button>)}
+                      </div> : <p className="rounded-xl bg-[#FDFCF8] p-4 text-center text-[12px] text-[#6E685F]">No inspection images were attached to this report.</p>}
+                    </section>
+                  </>}
+
+                  <label className="block space-y-1.5">
+                    <span className="text-[12px] font-bold text-[#5C5852]">Feedback to supplier</span>
+                    <textarea rows={3} value={qcFeedback} onChange={(event) => setQcFeedback(event.target.value)} placeholder="Optional feedback (required if requesting recheck)..." className="w-full rounded-xl border border-[#E9DCCB] bg-white px-3 py-3 text-[13px] outline-none focus:border-[#D68B0E]" />
+                  </label>
+                </main>
+
+                <footer className="grid shrink-0 grid-cols-2 gap-2.5 border-t border-[#E9DCCB] bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
+                  <button type="button" disabled={!!busyId} onClick={() => void handleReviewQc("REJECT")} className="min-h-[50px] rounded-xl border border-[#D68B0E] bg-white text-[13px] font-extrabold text-[#A66B08] disabled:opacity-50">{busyId === qcModalOrder.id ? "Submitting..." : "Request Recheck"}</button>
+                  <button type="button" disabled={!!busyId} onClick={() => void handleReviewQc("APPROVE")} className="min-h-[50px] rounded-xl bg-[#D68B0E] text-[13px] font-extrabold text-white disabled:opacity-50">{busyId === qcModalOrder.id ? "Submitting..." : "Approve QC"}</button>
+                </footer>
               </div>
+
+              {qcGalleryOpen && qcImages.length > 0 && (
+                <div role="dialog" aria-modal="true" aria-label="Inspection image viewer" className="fixed inset-0 z-[120] flex flex-col bg-black text-white" onTouchStart={(event) => { qcTouchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => { const start = qcTouchStartX.current; const end = event.changedTouches[0]?.clientX; qcTouchStartX.current = null; if (start == null || end == null || Math.abs(end - start) < 45) return; setQcImageIndex((current) => Math.max(0, Math.min(qcImages.length - 1, current + (end < start ? 1 : -1)))); }}>
+                  <div className="flex h-[68px] shrink-0 items-center justify-between px-5">
+                    <button type="button" onClick={() => setQcGalleryOpen(false)} aria-label="Close image viewer" className="grid h-11 w-11 place-items-center"><span className="material-symbols-outlined text-[29px]">close</span></button>
+                    <span className="rounded-full bg-white/10 px-4 py-1.5 text-[14px] font-semibold">{qcImageIndex + 1} / {qcImages.length}</span>
+                    <span className="w-11" />
+                  </div>
+                  <div className="flex min-h-0 flex-1 items-center justify-center px-3">
+                    <img src={qcImages[qcImageIndex]} alt={`Inspection image ${qcImageIndex + 1}`} className="max-h-full max-w-full select-none object-contain" draggable={false} />
+                  </div>
+                  <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto px-4 py-6">
+                    {qcImages.map((url, index) => <button key={url + index} type="button" onClick={() => setQcImageIndex(index)} aria-label={`Show image ${index + 1}`} className={`h-[66px] w-[66px] shrink-0 overflow-hidden rounded-xl border-2 ${qcImageIndex === index ? "border-[#D68B0E]" : "border-white/40"}`}><img src={url} alt="" className="h-full w-full object-cover" /></button>)}
+                  </div>
+                  <p className="shrink-0 pb-[calc(16px+env(safe-area-inset-bottom))] text-center text-[12px] text-white/70">Swipe left or right to view more images</p>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Supplier Review Modal */}
         {reviewModalOrder && (

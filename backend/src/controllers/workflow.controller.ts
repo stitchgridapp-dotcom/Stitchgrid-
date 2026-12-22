@@ -133,9 +133,10 @@ export async function submitQualityCheck(req: Request, res: Response, next: Next
       });
       await tx.purchaseOrder.update({ where: { id: order.id }, data: { status: "QC_PENDING", qcNotes: input.remarks?.trim() || "Supplier submitted a detailed quality inspection report." } });
       await tx.orderEvent.create({ data: { purchaseOrderId: order.id, eventType: "QC_REPORT_SUBMITTED", note: "Supplier submitted QC quantities, completed checklist and inspection photos.", actorUserId: req.auth!.userId } });
-      const buyers = await tx.organizationMember.findMany({ where: { organizationId: order.buyerOrgId, role: "BUYER", isActive: true }, select: { userId: true } });
-      if (buyers.length) await tx.notification.createMany({ data: buyers.map(b => ({ userId: b.userId, title: "QC report ready for review", body: `Supplier submitted the quality inspection report for PO #${order.poNumber}. Please review the quantities, checklist and photos.` })) });
-      return { created, buyerUserIds: buyers.map(b => b.userId) };
+      const buyerMembers = await tx.organizationMember.findMany({ where: { organizationId: order.buyerOrgId, isActive: true }, select: { userId: true } });
+      const buyerUserIds = [...new Set(buyerMembers.map(member => member.userId))];
+      if (buyerUserIds.length) await tx.notification.createMany({ data: buyerUserIds.map(userId => ({ userId, title: "QC report ready for review", body: `Supplier submitted the quality inspection report for PO #${order.poNumber}. Please review the quantities, checklist and photos.` })) });
+      return { created, buyerUserIds };
     });
 
     const { created: report, buyerUserIds } = qcTxResult;
@@ -579,10 +580,16 @@ export async function updateMilestone(req: Request, res: Response, next: NextFun
       const dispatchComplete = workflowStages.some(item => /dispatch/i.test(item.title) && item.status === "COMPLETED");
       if (qcComplete && dispatchComplete && production?.status === "PAID" && finalPayment?.status === "UPCOMING") {
         await prisma.paymentMilestone.update({ where: { id: finalPayment.id }, data: { status: "DUE" } });
-        const dueBuyers = await prisma.organizationMember.findMany({ where: { organizationId: milestone.purchaseOrder.buyerOrgId, role: "BUYER", isActive: true }, select: { userId: true } });
-        if (dueBuyers.length) {
-          await prisma.notification.createMany({ data: dueBuyers.map(member => ({ userId: member.userId, title: "Final payment due", body: `QC and dispatch are complete for PO #${milestone.purchaseOrder.poNumber}. The remaining balance is now due.` })) });
-          dueBuyers.forEach(member => emitToUser(member.userId, "notification:new", { orderId: milestone.purchaseOrderId, title: "Final payment due" }));
+        const dueBuyers = await prisma.organizationMember.findMany({
+          where: { organizationId: milestone.purchaseOrder.buyerOrgId, isActive: true },
+          select: { userId: true }
+        });
+        const dueBuyerUserIds = [...new Set(dueBuyers.map(member => member.userId))];
+        if (dueBuyerUserIds.length) {
+          const title = "Final payment due";
+          const body = `QC and dispatch are complete for PO #${milestone.purchaseOrder.poNumber}. The remaining balance is now due. Order ID: ${milestone.purchaseOrderId}.`;
+          await prisma.notification.createMany({ data: dueBuyerUserIds.map(userId => ({ userId, title, body })) });
+          dueBuyerUserIds.forEach(userId => emitToUser(userId, "notification:new", { orderId: milestone.purchaseOrderId, milestoneId: finalPayment.id, title, body }));
         }
         emitToOrg(milestone.purchaseOrder.buyerOrgId, "payment:updated", { orderId: milestone.purchaseOrderId, milestoneId: finalPayment.id, status: "DUE", stage: "FINAL" });
         emitToOrg(milestone.purchaseOrder.supplierOrgId, "payment:updated", { orderId: milestone.purchaseOrderId, milestoneId: finalPayment.id, status: "DUE", stage: "FINAL" });
@@ -590,7 +597,7 @@ export async function updateMilestone(req: Request, res: Response, next: NextFun
     }
     await prisma.orderEvent.create({ data: { purchaseOrderId: milestone.purchaseOrderId, eventType: "MILESTONE_" + input.status, note: milestone.title, actorUserId: req.auth!.userId } });
     const buyerMembers = await prisma.organizationMember.findMany({
-      where: { organizationId: milestone.purchaseOrder.buyerOrgId, role: "BUYER", isActive: true },
+      where: { organizationId: milestone.purchaseOrder.buyerOrgId, isActive: true },
       select: { userId: true },
     });
     const buyerUserIds = [...new Set(buyerMembers.map(member => member.userId))];

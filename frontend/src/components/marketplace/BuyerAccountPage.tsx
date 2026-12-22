@@ -144,61 +144,57 @@ export default function BuyerAccountPage() {
       return;
     }
 
-    if (!quiet) setLoading(true);
+    const orgId = scope.buyerOrgId;
+    const cachedOrders = api.getCached<PurchaseOrderSummary[]>("/purchase-orders");
+    if (cachedOrders) {
+      setOrders(cachedOrders.filter((o) => o.buyerOrgId === orgId));
+    }
+    // Never block Account UI on 8 secondary requests when local user/org metadata is ready
+    setLoading(false);
     setError("");
+
     try {
-      const orgId = scope.buyerOrgId;
-      const [
-        orgData,
-        galleryData,
-        ordersData,
-        payDash,
-        favoritesRes,
-        notificationsData,
-        cartData,
-        conversationsData,
-      ] = await Promise.all([
-        api.get<OrgProfile>(`/organization-profile?organizationId=${encodeURIComponent(orgId)}`),
-        api
-          .get<BusinessMediaItem[]>(`/business-gallery?organizationId=${encodeURIComponent(orgId)}`)
-          .catch(() => [] as BusinessMediaItem[]),
+      // Load critical org profile first (non-blocking for shell), then secondary counters in parallel
+      const orgPromise = api
+        .get<OrgProfile>(`/organization-profile?organizationId=${encodeURIComponent(orgId)}`)
+        .then((orgData) => {
+          setProfile(orgData);
+          const logoMedia =
+            (orgData?.businessMedia || []).find((m) => m.mediaType === "COMPANY_LOGO") ||
+            (orgData?.businessMedia || []).find((m) => m.mediaType === "COMPANY_PHOTO");
+          if (logoMedia?.url) setLogoUrl(resolveMediaUrl(logoMedia.url));
+          return orgData;
+        })
+        .catch((err) => {
+          if (!quiet) setError(err?.message || "Unable to load buyer account information.");
+          return null;
+        });
+
+      const secondaryPromise = Promise.all([
+        api.get<BusinessMediaItem[]>(`/business-gallery?organizationId=${encodeURIComponent(orgId)}`).catch(() => [] as BusinessMediaItem[]),
         api.get<PurchaseOrderSummary[]>("/purchase-orders").catch(() => []),
-        api
-          .get<{ orders?: PaymentOrderSummary[] }>("/payments/dashboard")
-          .catch(() => ({ orders: [] })),
+        api.get<{ orders?: PaymentOrderSummary[] }>("/payments/dashboard").catch(() => ({ orders: [] })),
         api.get<{ items?: string[] }>("/product-favorites").catch(() => ({ items: [] })),
         api.get<BuyerNotificationRow[]>("/notifications").catch(() => []),
         loadCartDisplayRows().catch(() => ({ items: [], isGuest: false, buyerOrgId: orgId })),
         api.get<Array<{ unreadCount?: number }>>("/conversations").catch(() => []),
-      ]);
+      ]).then(([galleryData, ordersData, payDash, favoritesRes, notificationsData, cartData, conversationsData]) => {
+        const galleryLogo = (Array.isArray(galleryData) ? galleryData : []).find((m) => m.mediaType === "COMPANY_LOGO");
+        if (galleryLogo?.url) setLogoUrl(resolveMediaUrl(galleryLogo.url));
 
-      setProfile(orgData);
-      const logoMedia =
-        (Array.isArray(galleryData) ? galleryData : []).find(
-          (m) => m.mediaType === "COMPANY_LOGO"
-        ) ||
-        (orgData?.businessMedia || []).find((m) => m.mediaType === "COMPANY_LOGO") ||
-        (orgData?.businessMedia || []).find((m) => m.mediaType === "COMPANY_PHOTO");
-      setLogoUrl(logoMedia?.url ? resolveMediaUrl(logoMedia.url) : "");
+        setOrders((Array.isArray(ordersData) ? ordersData : []).filter((o) => o.buyerOrgId === orgId));
+        setPaymentOrders((Array.isArray(payDash?.orders) ? payDash.orders : []).filter((o) => o.buyerOrgId === orgId));
+        setWishlistCount(Array.isArray(favoritesRes?.items) ? favoritesRes.items.length : 0);
+        setNotifications(Array.isArray(notificationsData) ? notificationsData : []);
+        setCartCount(Array.isArray(cartData?.items) ? cartData.items.length : 0);
+        setUnreadMessagesCount(
+          Array.isArray(conversationsData)
+            ? conversationsData.reduce((sum, c) => sum + (Number(c?.unreadCount) || 0), 0)
+            : 0
+        );
+      });
 
-      const buyerOrders = (Array.isArray(ordersData) ? ordersData : []).filter(
-        (o) => o.buyerOrgId === orgId
-      );
-      setOrders(buyerOrders);
-
-      const buyerPayOrders = (Array.isArray(payDash?.orders) ? payDash.orders : []).filter(
-        (o) => o.buyerOrgId === orgId
-      );
-      setPaymentOrders(buyerPayOrders);
-
-      setWishlistCount(Array.isArray(favoritesRes?.items) ? favoritesRes.items.length : 0);
-      setNotifications(Array.isArray(notificationsData) ? notificationsData : []);
-      setCartCount(Array.isArray(cartData?.items) ? cartData.items.length : 0);
-      setUnreadMessagesCount(
-        Array.isArray(conversationsData)
-          ? conversationsData.reduce((sum, c) => sum + (Number(c?.unreadCount) || 0), 0)
-          : 0
-      );
+      await Promise.all([orgPromise, secondaryPromise]);
     } catch (err: any) {
       setError(err?.message || "Unable to load buyer account information.");
     } finally {

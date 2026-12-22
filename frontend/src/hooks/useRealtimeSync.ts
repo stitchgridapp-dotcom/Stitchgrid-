@@ -55,14 +55,11 @@ export function useRealtimeSync({
 
     let pollInterval: ReturnType<typeof setInterval> | null = null;
     if (pollIntervalMs > 0) {
-      const effectivePollMs = realtime.isConnected()
-        ? Math.max(pollIntervalMs, 60000)
-        : pollIntervalMs;
       pollInterval = setInterval(() => {
-        if (document.visibilityState === "visible") {
+        if (document.visibilityState === "visible" && !realtime.isConnected()) {
           triggerSync();
         }
-      }, effectivePollMs);
+      }, pollIntervalMs);
     }
 
     return () => {

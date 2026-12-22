@@ -748,7 +748,7 @@ export function SupplierAndReviewsModal({
   onReviewSubmitted: () => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"Overview" | "Products" | "Reviews">(initialTab);
+  const [tab, setTab] = useState<"Overview" | "Products" | "Capabilities" | "Factory" | "Reviews">(initialTab);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
@@ -813,45 +813,43 @@ export function SupplierAndReviewsModal({
   };
 
   return (
-    <div className="sg-sheet-backdrop" onClick={onClose}>
-      <div
-        className="sg-pdp-modal-card"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Supplier Profile & Reviews"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sg-sheet-handle" />
-        <div className="sg-sheet-header">
-          <div>
-            <h3>{profile?.name || fallbackOrgName}</h3>
-            <p style={{ margin: "2px 0 0", fontSize: 11.5, color: "#6E685F" }}>
-              {profile?.businessType || "Manufacturer / Supplier"}
-              {profile?.city ? ` · ${profile.city}` : ""}
-              {profile?.country ? `, ${profile.country}` : ""}
-            </p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close supplier modal">
-            <span className="material-symbols-outlined">close</span>
-          </button>
+    <div className="sg-sheet-backdrop sg-supplier-store-backdrop" onClick={onClose}>
+      <div className="sg-supplier-store" role="dialog" aria-modal="true" aria-label="Supplier storefront" onClick={(e) => e.stopPropagation()}>
+        <div className="sg-supplier-store-topbar">
+          <span className="sg-supplier-store-grab" />
+          <button type="button" onClick={onClose} aria-label="Close supplier profile"><span className="material-symbols-outlined">close</span></button>
         </div>
-
-        <div style={{ padding: "10px 16px 0" }}>
-          <div className="sg-pdp-tabs">
-            {(["Overview", "Products", "Reviews"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={`sg-pdp-tab ${tab === t ? "active" : ""}`}
-                onClick={() => setTab(t)}
-              >
-                {t === "Reviews" ? `Reviews (${reviewCount})` : t}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sg-pdp-modal-scroll">
+        <div className="sg-supplier-store-scroll">
+          <section className="sg-supplier-hero">
+            <div className="sg-supplier-cover">
+              {(profile?.bannerUrl || profile?.coverImageUrl || profile?.supplierProfile?.bannerUrl || profile?.supplierProfile?.coverImageUrl) ? (
+                <img src={resolveMediaUrl(profile.bannerUrl || profile.coverImageUrl || profile.supplierProfile.bannerUrl || profile.supplierProfile.coverImageUrl)} alt="Supplier factory banner" />
+              ) : <div className="sg-supplier-cover-placeholder"><span className="material-symbols-outlined">factory</span><span>Manufacturing & Production</span></div>}
+            </div>
+            <div className="sg-supplier-identity">
+              <div className="sg-supplier-logo">
+                {(profile?.logoUrl || profile?.logo || profile?.supplierProfile?.logoUrl) ? <img src={resolveMediaUrl(profile.logoUrl || profile.logo || profile.supplierProfile.logoUrl)} alt="Supplier logo" /> : <span>{(profile?.name || fallbackOrgName).slice(0, 2).toUpperCase()}</span>}
+              </div>
+              <div className="sg-supplier-identity-copy">
+                <h2>{profile?.name || fallbackOrgName}</h2>
+                <p>{profile?.businessType || "Garment Manufacturer"}</p>
+                <span className={profile?.verificationStatus === "APPROVED" ? "sg-supplier-verified is-verified" : "sg-supplier-verified"}><span className="material-symbols-outlined">verified</span>{profile?.verificationStatus === "APPROVED" ? "Verified Supplier" : "Registered Supplier"}</span>
+              </div>
+            </div>
+            <div className="sg-supplier-meta">
+              <span><span className="material-symbols-outlined">location_on</span>{[profile?.city, profile?.state, profile?.country].filter(Boolean).join(", ") || "Location not provided"}</span>
+              <span className="sg-supplier-rating"><strong>★ {avgRating != null ? Number(avgRating).toFixed(1) : "New"}</strong> ({reviewCount} reviews)</span>
+            </div>
+          </section>
+          <section className="sg-supplier-stat-grid">
+            <div><span className="material-symbols-outlined">calendar_month</span><small>Experience</small><strong>{profile?.supplierProfile?.yearsInBusiness != null ? profile.supplierProfile.yearsInBusiness + "+ Yrs" : "—"}</strong></div>
+            <div><span className="material-symbols-outlined">layers</span><small>Capacity</small><strong>{profile?.supplierProfile?.productionCapacity != null ? Number(profile.supplierProfile.productionCapacity).toLocaleString("en-IN") + "/mo" : "—"}</strong></div>
+            <div><span className="material-symbols-outlined">inventory_2</span><small>Low MOQ</small><strong>{profile?.supplierProfile?.minimumOrderQuantity != null ? profile.supplierProfile.minimumOrderQuantity + " pcs" : "—"}</strong></div>
+          </section>
+          <div className="sg-supplier-tabs-wrap"><div className="sg-pdp-tabs sg-supplier-tabs">
+            {(["Overview", "Products", "Capabilities", "Factory", "Reviews"] as const).map((t) => <button key={t} type="button" className={tab === t ? "sg-pdp-tab active" : "sg-pdp-tab"} onClick={() => setTab(t)}>{t === "Reviews" ? "Reviews (" + reviewCount + ")" : t}</button>)}
+          </div></div>
+          <div className="sg-supplier-content">
           {loading && !profile ? (
             <p style={{ fontSize: 13, color: "#6b7280", textAlign: "center", padding: "20px 0" }}>
               Loading supplier profile...
@@ -918,7 +916,36 @@ export function SupplierAndReviewsModal({
                     </div>
                   </div>
                 )}
+              {(Array.isArray(profile?.supplierProfile?.specializations) && profile.supplierProfile.specializations.length > 0) && (
+                <div className="sg-pdp-card sg-supplier-specializations">
+                  <h4 className="sg-pdp-section-h3">Core Specializations</h4>
+                  <div className="sg-supplier-chip-row">{profile.supplierProfile.specializations.map((item: any, index: number) => <span key={item.id || item.name || index}>{item.name || item}</span>)}</div>
+                </div>
+              )}
+              {catalogItems.length > 0 && (
+                <div className="sg-pdp-card sg-supplier-featured">
+                  <h4 className="sg-pdp-section-h3">Trendy Collection</h4>
+                  <button type="button" onClick={() => setTab("Products")}><img src={resolveMediaUrl(catalogItems[0].imageUrl || catalogItems[0].images?.[0]?.imageUrl || "")} alt={catalogItems[0].name} /><strong>{catalogItems[0].name}</strong><span>Explore Products</span></button>
+                </div>
+              )}
             </>
+          ) : tab === "Capabilities" ? (
+            <div className="sg-pdp-card">
+              <h4 className="sg-pdp-section-h3">Manufacturing Capabilities</h4>
+              <p className="sg-pdp-desc-body">{profile?.supplierProfile?.description || "Supplier capabilities and manufacturing details."}</p>
+              <div className="sg-supplier-chip-row">
+                {(profile?.supplierProfile?.specializations || profile?.supplierProfile?.capabilities || []).map((item: any, index: number) => <span key={item.id || item.name || index}>{item.name || item}</span>)}
+              </div>
+              {Array.isArray(profile?.supplierProfile?.certifications) && profile.supplierProfile.certifications.length > 0 && <><h4 className="sg-pdp-section-h3" style={{ marginTop: 18 }}>Certifications</h4><div className="sg-pdp-cert-row">{profile.supplierProfile.certifications.map((cert: any) => <span key={cert.id} className="sg-pdp-cert-chip"><span className="material-symbols-outlined">verified</span>{cert.name}</span>)}</div></>}
+            </div>
+          ) : tab === "Factory" ? (
+            <div className="sg-pdp-card">
+              <h4 className="sg-pdp-section-h3">Factory Information</h4>
+              <div className="sg-pdp-spec-row"><span className="sg-pdp-spec-label">Experience</span><strong>{profile?.supplierProfile?.yearsInBusiness ?? "—"} yrs</strong></div>
+              <div className="sg-pdp-spec-row"><span className="sg-pdp-spec-label">Monthly Capacity</span><strong>{profile?.supplierProfile?.productionCapacity != null ? Number(profile.supplierProfile.productionCapacity).toLocaleString("en-IN") + " pcs/mo" : "—"}</strong></div>
+              <div className="sg-pdp-spec-row"><span className="sg-pdp-spec-label">Factory MOQ</span><strong>{profile?.supplierProfile?.minimumOrderQuantity ?? "—"} pcs</strong></div>
+              <p className="sg-pdp-desc-body">{profile?.supplierProfile?.factoryDescription || "Factory details have not been provided by this supplier."}</p>
+            </div>
           ) : tab === "Products" ? (
             catalogItems.length === 0 ? (
               <p style={{ fontSize: 13, color: "#6b7280", textAlign: "center", padding: "18px 0" }}>
@@ -1059,6 +1086,7 @@ export function SupplierAndReviewsModal({
               )}
             </>
           )}
+          </div>
         </div>
       </div>
     </div>

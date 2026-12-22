@@ -55,13 +55,15 @@ export default function BuyerRefundsPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
     setError("");
     try {
       const scope = readBuyerAuthScope();
       if (!scope.isAuthenticated || !scope.isBuyer || !scope.buyerOrgId) {
         router.replace(`/login?redirect=${encodeURIComponent("/buyer/refunds")}`);
         return;
+      }
+      if (!quiet && !api.getCached("/purchase-orders")) {
+        setLoading(true);
       }
       const [ordersResponse, paymentResponse] = await Promise.all([
         api.get<RefundOrder[]>("/purchase-orders"),

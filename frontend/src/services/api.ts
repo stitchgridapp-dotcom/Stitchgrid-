@@ -31,9 +31,47 @@ const PUBLIC_CACHEABLE_PREFIXES = [
 ];
 
 function getDefaultCacheTtl(path: string): number {
-  if (PUBLIC_CACHEABLE_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+  const pathname = path.split("?")[0].replace(/\/+$/, "") || "/";
+
+  // Public reference/configuration data changes infrequently.
+  if (pathname.startsWith("/marketplace-categories") || pathname.startsWith("/category-hub")) {
+    return 5 * 60_000;
+  }
+  if (
+    pathname.startsWith("/marketplace/locations") ||
+    pathname.startsWith("/compliance/legal-config")
+  ) {
+    return 10 * 60_000;
+  }
+  if (pathname.startsWith("/promotional-banners")) {
     return 60_000;
   }
+
+  // Volatile or user-action-sensitive data must always be fresh.
+  if (
+    /(^|\/)(notifications?|unread|messages?|conversations?|realtime|live|status|tracking)(\/|$)/i.test(pathname) ||
+    /(^|\/)(payment|payments|earnings|wallet|refund|payout)(\/|$)/i.test(pathname)
+  ) {
+    return 0;
+  }
+
+  // Transactional workflow data: short cache, refreshed by mutations/realtime.
+  if (
+    /(^|\/)(orders?|purchase-orders?|samples?|rfqs?|quotations?|quality-checks?|qc-reports?)(\/|$)/i.test(pathname)
+  ) {
+    return 30_000;
+  }
+
+  // Product & catalog data: 45s cache for fast back/forward navigation.
+  if (
+    pathname.startsWith("/products") ||
+    pathname.startsWith("/catalog") ||
+    pathname.startsWith("/trendy-collections")
+  ) {
+    return 45_000;
+  }
+
+  // Other authenticated endpoints are not cached unless explicitly classified.
   return 0;
 }
 
@@ -41,13 +79,34 @@ class ApiClient {
   private inflightGets = new Map<string, Promise<any>>();
   private responseCache = new Map<string, { data: any; expiresAt: number }>();
 
+  private buildCacheKey(path: string): string {
+    if (typeof window === "undefined") return `ssr:${path}`;
+    if (PUBLIC_CACHEABLE_PREFIXES.some((p) => path.startsWith(p))) {
+      return `public:${path}`;
+    }
+    const tokenKey = localStorage.getItem("sg_token") || "guest";
+    const orgKey = localStorage.getItem("sg_membership") || "none";
+    return `${tokenKey}:${orgKey}:${path}`;
+  }
+
+  getCached<T>(path: string): T | null {
+    const key = this.buildCacheKey(path);
+    const cached = this.responseCache.get(key);
+    if (!cached) return null;
+    if (cached.expiresAt <= Date.now()) {
+      this.responseCache.delete(key);
+      return null;
+    }
+    return cached.data as T;
+  }
+
   invalidateCache(pathPrefix?: string): void {
     if (!pathPrefix) {
       this.responseCache.clear();
       return;
     }
     for (const key of this.responseCache.keys()) {
-      const idx = key.indexOf(":");
+      const idx = key.indexOf(":/");
       const pathPart = idx >= 0 ? key.slice(idx + 1) : key;
       if (pathPart.startsWith(pathPrefix)) {
         this.responseCache.delete(key);
@@ -100,6 +159,7 @@ class ApiClient {
 
       // A 401 after refresh means the session is no longer valid.
       if (response.status === 401 && hasAuthenticatedRequest && typeof window !== "undefined") {
+        this.invalidateCache();
         localStorage.removeItem("sg_token");
         localStorage.removeItem("sg_refresh_token");
         localStorage.removeItem("sg_user");
@@ -133,10 +193,7 @@ class ApiClient {
   }
 
   async get<T>(path: string, options?: ApiGetOptions): Promise<T> {
-    const tokenKey =
-      typeof window !== "undefined" ? localStorage.getItem("sg_token") || "guest" : "ssr";
-    const cacheScope = PUBLIC_CACHEABLE_PREFIXES.some((p) => path.startsWith(p)) ? "public" : tokenKey;
-    const dedupeKey = `${cacheScope}:${path}`;
+    const dedupeKey = this.buildCacheKey(path);
     const ttl = options?.skipCache ? 0 : (options?.cacheTtlMs ?? getDefaultCacheTtl(path));
 
     if (ttl > 0 && !options?.signal?.aborted) {
@@ -163,7 +220,14 @@ class ApiClient {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(extractErrorMessage(json, res));
       const data = json.data !== undefined ? json.data : json;
-      if (ttl > 0) {
+      // Abortable component requests are intentionally not cached: a cancelled
+      // navigation must not populate the shared cache with an obsolete result.
+      if (ttl > 0 && !options?.signal) {
+        // Keep the in-memory cache bounded for long-lived browser sessions.
+        if (this.responseCache.size >= 250) {
+          const oldestKey = this.responseCache.keys().next().value;
+          if (oldestKey) this.responseCache.delete(oldestKey);
+        }
         this.responseCache.set(dedupeKey, { data, expiresAt: Date.now() + ttl });
       }
       return data;

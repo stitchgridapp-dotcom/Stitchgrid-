@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/services/api";
 import { marketplaceService } from "@/services/marketplace.service";
@@ -121,6 +121,10 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
   const [activeRfqId, setActiveRfqId] = useState(rfqIdParam);
   const [selectedQuoteId, setSelectedQuoteId] = useState("");
   const [loading, setLoading] = useState(true);
+  const activeRfqIdRef = useRef(rfqIdParam);
+  const selectedQuoteIdRef = useRef("");
+  activeRfqIdRef.current = activeRfqId;
+  selectedQuoteIdRef.current = selectedQuoteId;
   const [error, setError] = useState("");
   const [rfqPickerOpen, setRfqPickerOpen] = useState(false);
   const [detailQuote, setDetailQuote] = useState<OfferQuote | null>(null);
@@ -141,7 +145,6 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
 
   const loadOffers = useCallback(
     async (quiet = false) => {
-      if (!quiet) setLoading(true);
       setError("");
       try {
         let orgId = organizationId || "";
@@ -158,15 +161,24 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
           throw new Error("Buyer organization membership was not found. Please sign in again.");
         }
 
-        const data = await api.get<OfferRfq[]>(
-          `/rfqs?organizationId=${encodeURIComponent(orgId)}`
-        );
+        const path = `/rfqs?organizationId=${encodeURIComponent(orgId)}`;
+        const cached = api.getCached<OfferRfq[]>(path);
+        if (cached && cached.length > 0 && !quiet) {
+          setRfqs(cached);
+          setLoading(false);
+        } else if (!quiet) {
+          setLoading(true);
+        }
+
+        const data = await api.get<OfferRfq[]>(path);
         const list = Array.isArray(data) ? data : [];
         setRfqs(list);
 
+        const prevRfqId = activeRfqIdRef.current;
+        const prevQuoteId = selectedQuoteIdRef.current;
         const requested = rfqIdParam && list.some((r) => r.id === rfqIdParam) ? rfqIdParam : "";
         const current =
-          (activeRfqId && list.some((r) => r.id === activeRfqId) ? activeRfqId : "") ||
+          (prevRfqId && list.some((r) => r.id === prevRfqId) ? prevRfqId : "") ||
           requested ||
           list.find((r) => (r.quotations || []).length > 0)?.id ||
           list[0]?.id ||
@@ -180,8 +192,8 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
             ? quotationIdParam
             : "") ||
             currentQuotes.find((q) => q.status === "ACCEPTED")?.id ||
-            (currentQuotes.some((q) => q.id === selectedQuoteId)
-              ? selectedQuoteId
+            (currentQuotes.some((q) => q.id === prevQuoteId)
+              ? prevQuoteId
               : currentQuotes.find((q) => ["SUBMITTED", "REVISED"].includes(q.status))?.id ||
                 currentQuotes[0]?.id ||
                 "")
@@ -192,7 +204,7 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
         setLoading(false);
       }
     },
-    [organizationId, rfqIdParam, quotationIdParam, activeRfqId, selectedQuoteId]
+    [organizationId, rfqIdParam, quotationIdParam]
   );
 
   useEffect(() => {

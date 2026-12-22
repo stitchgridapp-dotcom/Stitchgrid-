@@ -78,6 +78,22 @@ export function BuyerMobileBottomNav({
     };
   }, [pathname, guestMode]);
 
+  useEffect(() => {
+    const routes = isAuthenticated
+      ? ["/buyer/products", "/buyer/categories", "/orders", "/messages", "/buyer/account"]
+      : ["/buyer/products?guest=1", "/buyer/categories?guest=1"];
+    const timer = window.setTimeout(() => {
+      routes.forEach((route) => {
+        try {
+          router.prefetch(route);
+        } catch {
+          // ignore prefetch errors
+        }
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [isAuthenticated, router]);
+
   const effectiveTab: BuyerBottomNavTab =
     activeTab !== undefined
       ? activeTab

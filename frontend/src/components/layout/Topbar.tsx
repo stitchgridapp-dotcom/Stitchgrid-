@@ -36,8 +36,14 @@ export function Topbar() {
       return;
     }
     const hay = `${notification.title || ""} ${notification.body || ""}`.toLowerCase();
+    const body = String(notification.body || "");
+    const orderId = body.match(/Order ID:\s*([^\s.]+)/i)?.[1];
+    const poNumber = body.match(/PO\s*#?\s*([A-Za-z0-9-]+)/i)?.[1];
+    const paymentParams = new URLSearchParams();
+    if (orderId) paymentParams.set("orderId", orderId);
+    if (poNumber) paymentParams.set("poNumber", poNumber);
     if (/sample/.test(hay)) router.push("/samples");
-    else if (/payment|refund/.test(hay)) router.push("/payments");
+    else if (/payment|refund/.test(hay)) router.push("/payments" + (paymentParams.size ? `?${paymentParams.toString()}` : ""));
     else if (/quotation|quote|offer/.test(hay)) router.push("/quotations");
     else if (/rfq|request/.test(hay)) router.push("/rfqs");
     else if (/order|shipment|dispatch|qc/.test(hay)) router.push("/orders");

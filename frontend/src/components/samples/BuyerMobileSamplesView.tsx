@@ -262,7 +262,6 @@ export function BuyerMobileSamplesView({ onOpenRequestModal }: Props) {
   }, []);
 
   const loadData = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
     setError("");
     try {
       const scope = readBuyerAuthScope();
@@ -271,14 +270,23 @@ export function BuyerMobileSamplesView({ onOpenRequestModal }: Props) {
         setLoading(false);
         return;
       }
-      const [sampleData, orderData, paymentDash] = await Promise.all([
-        api.get<SampleRecord[]>("/samples"),
+      const cachedSamples = api.getCached<SampleRecord[]>("/samples");
+      if (cachedSamples && !quiet) {
+        setSamples(cachedSamples);
+        setLoading(false);
+      } else if (!quiet) {
+        setLoading(true);
+      }
+      const sampleData = await api.get<SampleRecord[]>("/samples");
+      setSamples(Array.isArray(sampleData) ? sampleData : []);
+      setLoading(false);
+
+      const [orderData, paymentDash] = await Promise.all([
         api.get<OrderSummary[]>("/purchase-orders").catch(() => [] as OrderSummary[]),
         api
           .get<{ mockPaymentsEnabled?: boolean }>("/payments/dashboard")
           .catch(() => ({ mockPaymentsEnabled: false })),
       ]);
-      setSamples(Array.isArray(sampleData) ? sampleData : []);
       setOrders(Array.isArray(orderData) ? orderData : []);
       setMockPaymentsEnabled(Boolean(paymentDash?.mockPaymentsEnabled));
     } catch (e) {

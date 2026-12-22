@@ -1,5 +1,6 @@
 import { io, Socket } from "socket.io-client";
 import { SOCKET_SERVER_URL } from "@/constants";
+import { api } from "@/services/api";
 
 const MAX_SEEN_EVENTS = 250;
 
@@ -34,8 +35,32 @@ class RealtimeClient {
     return true;
   }
 
+  private invalidateCacheForTopic(topic: string) {
+    const t = topic.toLowerCase();
+    if (t.startsWith("order")) {
+      api.invalidateCache("/purchase-orders");
+      api.invalidateCache("/payments");
+    } else if (t.startsWith("sample")) {
+      api.invalidateCache("/samples");
+      api.invalidateCache("/purchase-orders");
+    } else if (t.startsWith("rfq")) {
+      api.invalidateCache("/rfqs");
+    } else if (t.startsWith("quotation")) {
+      api.invalidateCache("/quotations");
+      api.invalidateCache("/rfqs");
+    } else if (t.startsWith("catalog") || t.startsWith("product")) {
+      api.invalidateCache("/products");
+      api.invalidateCache("/category-hub");
+    } else if (t.startsWith("payment")) {
+      api.invalidateCache("/purchase-orders");
+    }
+  }
+
   private handleIncoming(topic: string, payload: any) {
     if (!topic || !this.markEventSeen(payload)) return;
+    // Targeted invalidation so realtime updates never serve stale cached entities
+    // while keeping unrelated public reference caches (categories/locations/legal) intact.
+    this.invalidateCacheForTopic(topic);
     if (typeof window !== "undefined") {
       window.dispatchEvent(
         new CustomEvent("stitchgrid:sync", {

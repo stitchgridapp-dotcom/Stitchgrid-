@@ -89,13 +89,19 @@ export default function BuyerToReceivePage() {
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
     setError("");
     try {
       const scope = readBuyerAuthScope();
       if (!scope.isAuthenticated || !scope.isBuyer || !scope.buyerOrgId) {
         router.replace(`/login?redirect=${encodeURIComponent("/buyer/to-receive")}`);
         return;
+      }
+      const cached = api.getCached<ReceiveOrder[]>("/purchase-orders");
+      if (cached && !quiet) {
+        setOrders(cached.filter((order) => order.buyerOrgId === scope.buyerOrgId && order.status === "DISPATCHED"));
+        setLoading(false);
+      } else if (!quiet) {
+        setLoading(true);
       }
       const result = await api.get<ReceiveOrder[]>("/purchase-orders");
       setOrders((Array.isArray(result) ? result : []).filter((order) =>

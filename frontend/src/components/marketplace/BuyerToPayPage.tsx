@@ -94,6 +94,11 @@ export default function BuyerToPayPage() {
         router.replace(`/login?redirect=${encodeURIComponent("/buyer/to-pay")}`);
         return;
       }
+      const cachedOrders = api.getCached<OrderRecord[]>("/purchase-orders");
+      if (cachedOrders) {
+        setOrders(cachedOrders.filter((o) => o.buyerOrgId === scope.buyerOrgId && dueStage(o).kind !== null));
+        setLoading(false);
+      }
       const [ordersResult, samplesResult, paymentResult] = await Promise.all([
         api.get<OrderRecord[]>("/purchase-orders"),
         api.get<any[]>("/samples").catch(() => []),

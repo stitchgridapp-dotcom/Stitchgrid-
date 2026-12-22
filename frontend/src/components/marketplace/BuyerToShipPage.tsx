@@ -77,7 +77,6 @@ export default function BuyerToShipPage() {
   const pinLookupRef = useRef(0);
 
   const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
     setError("");
     try {
       const scope = readBuyerAuthScope();
@@ -85,25 +84,16 @@ export default function BuyerToShipPage() {
         router.replace(`/login?redirect=${encodeURIComponent("/buyer/to-ship")}`);
         return;
       }
-      const [ordersResult, samplesResult, paymentResult] = await Promise.all([
-        api.get<OrderRecord[]>("/purchase-orders"),
-        api.get<any[]>("/samples").catch(() => []),
-        api.get<{ orders?: any[] }>("/payments/dashboard").catch(() => ({ orders: [] })),
-      ]);
-      const samplesByOrder = new Map<string, any[]>();
-      (Array.isArray(samplesResult) ? samplesResult : []).forEach((sample) => {
-        if (sample.purchaseOrderId) samplesByOrder.set(sample.purchaseOrderId, [...(samplesByOrder.get(sample.purchaseOrderId) || []), sample]);
-      });
-      const paymentByOrder = new Map<string, any>();
-      (Array.isArray(paymentResult?.orders) ? paymentResult.orders : []).forEach((entry) => {
-        if (entry?.buyerOrgId === scope.buyerOrgId) paymentByOrder.set(entry.id, entry);
-      });
+      const cached = api.getCached<OrderRecord[]>("/purchase-orders");
+      if (cached && !quiet) {
+        setOrders(cached.filter((order) => order.buyerOrgId === scope.buyerOrgId && PRE_SHIP_STATUSES.has(order.status)));
+        setLoading(false);
+      } else if (!quiet) {
+        setLoading(true);
+      }
+      const ordersResult = await api.get<OrderRecord[]>("/purchase-orders");
       const buyerOrders = (Array.isArray(ordersResult) ? ordersResult : [])
-        .filter((order) => order.buyerOrgId === scope.buyerOrgId && PRE_SHIP_STATUSES.has(order.status))
-        .map((order) => {
-          const payment = paymentByOrder.get(order.id);
-          return { ...order, samples: samplesByOrder.get(order.id) || order.samples || [], paymentPlan: payment?.paymentPlan || null };
-        });
+        .filter((order) => order.buyerOrgId === scope.buyerOrgId && PRE_SHIP_STATUSES.has(order.status));
       setOrders(buyerOrders);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load orders to ship.");

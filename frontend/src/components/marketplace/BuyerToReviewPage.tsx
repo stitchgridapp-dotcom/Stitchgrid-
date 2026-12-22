@@ -66,13 +66,19 @@ export default function BuyerToReviewPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async (quiet = false) => {
-    if (!quiet) setLoading(true);
     setError("");
     try {
       const scope = readBuyerAuthScope();
       if (!scope.isAuthenticated || !scope.isBuyer || !scope.buyerOrgId) {
         router.replace(`/login?redirect=${encodeURIComponent("/buyer/to-review")}`);
         return;
+      }
+      const cached = api.getCached<ReviewOrder[]>("/purchase-orders");
+      if (cached && !quiet) {
+        setOrders(cached.filter((order) => order.buyerOrgId === scope.buyerOrgId && ["DELIVERED", "COMPLETED"].includes(order.status)));
+        setLoading(false);
+      } else if (!quiet) {
+        setLoading(true);
       }
       const result = await api.get<ReviewOrder[]>("/purchase-orders");
       setOrders((Array.isArray(result) ? result : []).filter((order) =>
