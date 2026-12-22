@@ -14,6 +14,7 @@ import { readGuestWishlistIds, resolveMediaUrl } from "@/components/marketplace/
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { BuyerMobileHeader } from "@/components/marketplace/BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "@/components/marketplace/BuyerMobileBottomNav";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 
 type BusinessMediaItem = {
   id?: string;
@@ -152,6 +153,13 @@ export default function BuyerAccountPage() {
     // Never block Account UI on 8 secondary requests when local user/org metadata is ready
     setLoading(false);
     setError("");
+    // Hydrate badges from the API cache immediately, then refresh independently.
+    const cachedNotifications = api.getCached<BuyerNotificationRow[]>("/notifications");
+    if (cachedNotifications) setNotifications(cachedNotifications);
+    // Slow profile/order endpoints cannot delay unread badges.
+    void api.get<BuyerNotificationRow[]>("/notifications").then((data) => {
+      setNotifications(Array.isArray(data) ? data : []);
+    }).catch(() => {});
 
     try {
       // Load critical org profile first (non-blocking for shell), then secondary counters in parallel
@@ -175,17 +183,15 @@ export default function BuyerAccountPage() {
         api.get<PurchaseOrderSummary[]>("/purchase-orders").catch(() => []),
         api.get<{ orders?: PaymentOrderSummary[] }>("/payments/dashboard").catch(() => ({ orders: [] })),
         api.get<{ items?: string[] }>("/product-favorites").catch(() => ({ items: [] })),
-        api.get<BuyerNotificationRow[]>("/notifications").catch(() => []),
         loadCartDisplayRows().catch(() => ({ items: [], isGuest: false, buyerOrgId: orgId })),
         api.get<Array<{ unreadCount?: number }>>("/conversations").catch(() => []),
-      ]).then(([galleryData, ordersData, payDash, favoritesRes, notificationsData, cartData, conversationsData]) => {
+      ]).then(([galleryData, ordersData, payDash, favoritesRes, cartData, conversationsData]) => {
         const galleryLogo = (Array.isArray(galleryData) ? galleryData : []).find((m) => m.mediaType === "COMPANY_LOGO");
         if (galleryLogo?.url) setLogoUrl(resolveMediaUrl(galleryLogo.url));
 
         setOrders((Array.isArray(ordersData) ? ordersData : []).filter((o) => o.buyerOrgId === orgId));
         setPaymentOrders((Array.isArray(payDash?.orders) ? payDash.orders : []).filter((o) => o.buyerOrgId === orgId));
         setWishlistCount(Array.isArray(favoritesRes?.items) ? favoritesRes.items.length : 0);
-        setNotifications(Array.isArray(notificationsData) ? notificationsData : []);
         setCartCount(Array.isArray(cartData?.items) ? cartData.items.length : 0);
         setUnreadMessagesCount(
           Array.isArray(conversationsData)
@@ -579,9 +585,12 @@ export default function BuyerAccountPage() {
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="h-14 w-14 shrink-0 rounded-full border border-[#E9DCCB] bg-[#F8E0C8] text-[#B87409] text-base font-extrabold flex items-center justify-center overflow-hidden">
                       {logoUrl ? (
-                        <img
+                        <OptimizedImage
                           src={logoUrl}
                           alt={displayName}
+                          preset="avatar"
+                          width={56}
+                          height={56}
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -966,9 +975,12 @@ export default function BuyerAccountPage() {
                 <div className="flex items-center gap-5 min-w-0">
                   <div className="h-[74px] w-[74px] shrink-0 rounded-full border-2 border-[#E9DCCB] bg-[#F8E0C8] text-[#B87409] text-xl font-extrabold flex items-center justify-center overflow-hidden shadow-xs">
                     {logoUrl ? (
-                      <img
+                      <OptimizedImage
                         src={logoUrl}
                         alt={displayName}
+                        preset="avatar"
+                        width={74}
+                        height={74}
                         className="h-full w-full object-cover"
                       />
                     ) : (

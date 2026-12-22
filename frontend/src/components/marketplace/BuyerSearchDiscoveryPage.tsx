@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/services/api";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import {
   resolveMediaUrl,
   type MarketplaceProduct,
@@ -310,7 +311,7 @@ export default function BuyerSearchDiscoveryPage() {
           {imagePreview && (
             <section className="sg-search-image-results">
               <div className="sg-search-image-preview">
-                <img src={imagePreview} alt="Selected product for image search" />
+                <OptimizedImage src={imagePreview} alt="Selected product for image search" preset="thumbnail" width={96} height={96} />
                 <div><strong>{detectedCategory || "Image selected"}</strong><small>{imageBusy ? "Finding matching products..." : imageError || `${imageResults?.length || 0} matching products`}</small></div>
                 <button type="button" onClick={() => { setImagePreview(""); setImageResults(null); setImageError(""); }} aria-label="Remove selected image">×</button>
               </div>
@@ -320,7 +321,7 @@ export default function BuyerSearchDiscoveryPage() {
                   {imageResults.map((product) => {
                     const photo = getImageUrl(product.imageUrl || product.images?.[0]?.imageUrl);
                     return <button type="button" key={product.id} className="sg-search-match-card" onClick={() => openProduct(product.id, product.name)}>
-                      {photo ? <img src={photo} alt={product.name} loading="lazy" decoding="async" /> : <span className="material-symbols-outlined">image</span>}
+                      {photo ? <OptimizedImage src={photo} alt={product.name} preset="thumbnail" width={96} height={96} fallbackIcon="image" /> : <span className="material-symbols-outlined">image</span>}
                       <span className="sg-search-match-meta"><strong>{product.name}</strong><small>{product.businessCategory || product.itemType || "Product"}</small><b>{product.unitPrice != null ? `₹${Number(product.unitPrice).toLocaleString("en-IN")}` : "Price on request"}{product.moq ? ` · MOQ ${product.moq}` : ""}</b></span>
                     </button>;
                   })}
@@ -382,7 +383,7 @@ export default function BuyerSearchDiscoveryPage() {
                 <div className="sg-search-trending-grid">
                   {activeTiles.map((item) => (
                     <button type="button" key={item.name} onClick={() => popularClick(item)}>
-                      <img src={item.image} alt="" loading="lazy" />
+                      <OptimizedImage src={item.image} alt={item.name} preset="category" width={96} height={96} />
                       <span>{item.name}</span>
                     </button>
                   ))}

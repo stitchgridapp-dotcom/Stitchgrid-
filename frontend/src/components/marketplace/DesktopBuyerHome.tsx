@@ -18,6 +18,7 @@ import {
   type TrendingCreatorItem,
 } from "./homeConfig";
 import { TrendingCreatorsSection } from "./HomeCarousels";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import { RESOURCE_SECTIONS } from "./resourcesData";
 
 const FEATURED_DESKTOP_CAT_SLUGS = [
@@ -1038,7 +1039,7 @@ export function DesktopBuyerHome({
                     {isAll ? (
                       <span className="material-symbols-outlined">grid_view</span>
                     ) : imgUrl ? (
-                      <img src={imgUrl} alt={cat.name} loading="lazy" />
+                      <OptimizedImage src={imgUrl} alt={cat.name} preset="category" width={72} height={72} />
                     ) : (
                       <span className="material-symbols-outlined">category</span>
                     )}
@@ -1120,7 +1121,7 @@ export function DesktopBuyerHome({
                         <div className="sg-dk-hero-collage">
                           {BANNER_ASSETS.newCollection.slice(0, 3).map((src, cardIdx) => (
                             <div key={cardIdx} className="sg-dk-hero-lookbook-card">
-                              <img src={src} alt="New collection garment" />
+                              <OptimizedImage src={src} alt="New collection garment" preset="thumbnail" width={160} height={220} priority={isPrimarySlide && cardIdx === 0} />
                             </div>
                           ))}
                         </div>
@@ -1128,15 +1129,19 @@ export function DesktopBuyerHome({
                         <div className="sg-dk-hero-collage">
                           {BANNER_ASSETS.trendingPairs[0].map((pair) => (
                             <div key={pair.label} className="sg-dk-hero-pair-card">
-                              <img src={pair.image} alt={pair.label} />
+                              <OptimizedImage src={pair.image} alt={pair.label} preset="thumbnail" width={160} height={220} />
                               <span className="sg-dk-hero-pair-label">{pair.label}</span>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <img
+                        <OptimizedImage
                           src={slideImg}
                           alt={slide?.title || "Verified Apparel Manufacturers"}
+                          preset="banner"
+                          width={720}
+                          height={420}
+                          priority={isPrimarySlide}
                         />
                       )}
                     </div>
@@ -1321,7 +1326,7 @@ export function DesktopBuyerHome({
                     >
                       <div className="sg-dk-card-img-box">
                         {img ? (
-                          <img src={img} alt={product.name} loading="lazy" />
+                          <OptimizedImage src={img} alt={product.name} preset="productCard" width={280} height={320} fallbackIcon="checkroom" />
                         ) : (
                           <span className="material-symbols-outlined" style={{ fontSize: 42, color: "#9CA3AF" }}>
                             checkroom
@@ -1458,10 +1463,12 @@ export function DesktopBuyerHome({
           </div>
 
           <div className="sg-dk-easy-photo">
-            <img
+            <OptimizedImage
               src="https://cjcgjaaltiwhiyfxoesi.supabase.co/storage/v1/object/public/stitchgrid-static/assets/frontend/frontend/home/banners/new-collection/model-olive-overshirt.png"
               alt="Apparel sourcing specialist"
-              loading="lazy"
+              preset="productCard"
+              width={360}
+              height={420}
             />
           </div>
 

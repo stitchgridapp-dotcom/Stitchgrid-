@@ -11,12 +11,14 @@ import { InviteSuppliersModal } from "@/components/rfq/InviteSuppliersModal";
 import { SupplierBuyerRequestsView } from "@/components/rfq/SupplierBuyerRequestsView";
 import { BuyerMyRequestsView } from "@/components/rfq/BuyerMyRequestsView";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { useNotifications } from "@/hooks/useNotifications";
 import { Rfq } from "@/types";
 import { isMobileWebViewport } from "@/services/buyerCheckout.service";
 
 export default function RfqsPage() {
   const router = useRouter();
   const { membership } = useAuth();
+  const { notifications, markRead } = useNotifications();
   const isSupplier = membership?.role === "SUPPLIER";
   const [rfqs, setRfqs] = useState<Rfq[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +26,13 @@ export default function RfqsPage() {
   const [isMobileCreateRfqOpen, setIsMobileCreateRfqOpen] = useState(false);
   const [selectedRfqForDetails, setSelectedRfqForDetails] = useState<Rfq | null>(null);
   const [selectedRfqForInvite, setSelectedRfqForInvite] = useState<{ id: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (isSupplier) return;
+    notifications.filter((n) => !n.readAt && /rfq|request/i.test(`${n.type || ""} ${n.title || ""} ${n.body || ""}`)).forEach((n) => {
+      void markRead(n.id).catch((error) => console.error("Failed to acknowledge RFQ notification:", error));
+    });
+  }, [isSupplier, notifications, markRead]);
 
   const loadRfqs = useCallback(async () => {
     try {

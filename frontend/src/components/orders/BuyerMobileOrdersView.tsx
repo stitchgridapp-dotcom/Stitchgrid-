@@ -6,6 +6,7 @@ import { api } from "@/services/api";
 import { readBuyerAuthScope } from "@/services/buyerCheckout.service";
 import { resolveMediaUrl } from "@/components/marketplace/homeConfig";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 
 type OrderMilestone = {
   id: string;
@@ -839,7 +840,7 @@ export function BuyerMobileOrdersView() {
         <section className="rounded-[16px] bg-white border border-[#E9DCCB] p-3 flex items-start gap-3 shadow-[0_1px_4px_rgba(23,24,28,0.04)]">
           <div className="w-16 h-16 rounded-[10px] bg-[#FDFCF8] border border-[#E9DCCB]/70 overflow-hidden flex items-center justify-center shrink-0 p-1">
             {photo ? (
-              <img src={photo} alt={productName} className="w-full h-full object-contain" />
+              <OptimizedImage src={photo} alt={productName} preset="thumbnail" width={120} height={120} className="w-full h-full object-contain" fallbackIcon="checkroom" />
             ) : (
               <span className="material-symbols-outlined text-[26px] text-[#8F877D]">
                 checkroom
@@ -1290,7 +1291,7 @@ export function BuyerMobileOrdersView() {
                 <main className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-5">
                   <section className="flex items-center gap-3 rounded-[17px] border border-[#E9DCCB] bg-white p-3 shadow-[0_2px_8px_rgba(23,24,28,0.04)]">
                     <div className="grid h-[92px] w-[92px] shrink-0 place-items-center overflow-hidden rounded-xl bg-[#FDFCF8]">
-                      {productImage ? <img src={productImage} alt={productTitle} className="h-full w-full object-contain" /> : <span className="material-symbols-outlined text-[34px] text-[#D68B0E]">checkroom</span>}
+                      {productImage ? <OptimizedImage src={productImage} alt={productTitle} preset="thumbnail" width={92} height={92} className="h-full w-full object-contain" fallbackIcon="checkroom" /> : <span className="material-symbols-outlined text-[34px] text-[#D68B0E]">checkroom</span>}
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3 className="text-[15px] font-extrabold leading-5">{productTitle}</h3>
@@ -1334,7 +1335,7 @@ export function BuyerMobileOrdersView() {
                     <section className="rounded-[17px] border border-[#E9DCCB] bg-white p-3 shadow-[0_2px_8px_rgba(23,24,28,0.04)]">
                       <h3 className="mb-3 flex items-center gap-2 text-[14px] font-extrabold"><span className="material-symbols-outlined text-[21px] text-[#B87409]">photo_library</span>Inspection Images ({qcImages.length})</h3>
                       {qcImages.length ? <div className="grid grid-cols-4 gap-2">
-                        {qcImages.map((url, index) => <button key={url + index} type="button" onClick={() => { setQcImageIndex(index); setQcGalleryOpen(true); }} aria-label={`View inspection image ${index + 1}`} className="aspect-square overflow-hidden rounded-xl border border-[#E9DCCB] bg-[#FDFCF8] focus:outline-none focus:ring-2 focus:ring-[#D68B0E]"><img src={url} alt={`QC inspection ${index + 1}`} className="h-full w-full object-cover" /></button>)}
+                        {qcImages.map((url, index) => <button key={url + index} type="button" onClick={() => { setQcImageIndex(index); setQcGalleryOpen(true); }} aria-label={`View inspection image ${index + 1}`} className="aspect-square overflow-hidden rounded-xl border border-[#E9DCCB] bg-[#FDFCF8] focus:outline-none focus:ring-2 focus:ring-[#D68B0E]"><OptimizedImage src={url} alt={`QC inspection ${index + 1}`} preset="thumbnail" width={120} height={120} unoptimized className="h-full w-full object-cover" /></button>)}
                       </div> : <p className="rounded-xl bg-[#FDFCF8] p-4 text-center text-[12px] text-[#6E685F]">No inspection images were attached to this report.</p>}
                     </section>
                   </>}
@@ -1359,10 +1360,10 @@ export function BuyerMobileOrdersView() {
                     <span className="w-11" />
                   </div>
                   <div className="flex min-h-0 flex-1 items-center justify-center px-3">
-                    <img src={qcImages[qcImageIndex]} alt={`Inspection image ${qcImageIndex + 1}`} className="max-h-full max-w-full select-none object-contain" draggable={false} />
+                    <OptimizedImage src={qcImages[qcImageIndex]} alt={`Inspection image ${qcImageIndex + 1}`} preset="fullscreen" unoptimized className="max-h-full max-w-full select-none object-contain" />
                   </div>
                   <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto px-4 py-6">
-                    {qcImages.map((url, index) => <button key={url + index} type="button" onClick={() => setQcImageIndex(index)} aria-label={`Show image ${index + 1}`} className={`h-[66px] w-[66px] shrink-0 overflow-hidden rounded-xl border-2 ${qcImageIndex === index ? "border-[#D68B0E]" : "border-white/40"}`}><img src={url} alt="" className="h-full w-full object-cover" /></button>)}
+                    {qcImages.map((url, index) => <button key={url + index} type="button" onClick={() => setQcImageIndex(index)} aria-label={`Show image ${index + 1}`} className={`h-[66px] w-[66px] shrink-0 overflow-hidden rounded-xl border-2 ${qcImageIndex === index ? "border-[#D68B0E]" : "border-white/40"}`}><OptimizedImage src={url} alt={`Inspection thumbnail ${index + 1}`} preset="thumbnail" width={66} height={66} unoptimized className="h-full w-full object-cover" /></button>)}
                   </div>
                   <p className="shrink-0 pb-[calc(16px+env(safe-area-inset-bottom))] text-center text-[12px] text-white/70">Swipe left or right to view more images</p>
                 </div>
@@ -1583,7 +1584,7 @@ export function BuyerMobileOrdersView() {
                   {/* Product Thumbnail */}
                   <div className="w-16 h-16 rounded-[10px] bg-[#FDFCF8] border border-[#E9DCCB]/60 overflow-hidden flex items-center justify-center shrink-0 p-1">
                     {photo ? (
-                      <img src={photo} alt={productName} className="w-full h-full object-contain" />
+                      <OptimizedImage src={photo} alt={productName} preset="thumbnail" width={120} height={120} className="w-full h-full object-contain" fallbackIcon="checkroom" />
                     ) : (
                       <span className="material-symbols-outlined text-[26px] text-[#8F877D]">
                         checkroom

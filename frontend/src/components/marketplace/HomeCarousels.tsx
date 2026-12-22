@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import {
   BANNER_ASSETS,
   getCategoryImageUrl,
@@ -95,7 +96,7 @@ export const DualCategorySection = React.memo(function DualCategorySection({
               <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" />
             </svg>
           ) : imgUrl ? (
-            <img src={imgUrl} alt={item.name} loading="lazy" />
+            <OptimizedImage src={imgUrl} alt={item.name} preset="category" width={120} height={120} fallbackIcon="category" />
           ) : (
             <span className="material-symbols-outlined">category</span>
           )}
@@ -241,9 +242,13 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
               >
                 {banner.imageUrl ? (
                   <div className="sg-hero-video-box">
-                    <img
+                    <OptimizedImage
                       src={resolveMediaUrl(banner.imageUrl)}
                       alt={banner.title}
+                      preset="banner"
+                      width={960}
+                      height={380}
+                      priority={idx === 0}
                       className="sg-hero-media-cover"
                     />
                     <div className="sg-hero-scrim" />
@@ -266,12 +271,13 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
                         preload="metadata"
                       />
                     ) : (
-                      <img
+                      <OptimizedImage
                         src={BANNER_ASSETS.fabricToFashion.poster}
                         alt={banner.title}
+                        preset="banner"
+                        width={960}
+                        height={380}
                         className="sg-hero-media-cover"
-                        loading="lazy"
-                        decoding="async"
                       />
                     )}
                     <div className="sg-hero-scrim" />
@@ -294,12 +300,13 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
                         preload="metadata"
                       />
                     ) : (
-                      <img
+                      <OptimizedImage
                         src={BANNER_ASSETS.manufacturing.poster}
                         alt={banner.title}
+                        preset="banner"
+                        width={960}
+                        height={380}
                         className="sg-hero-media-cover"
-                        loading="lazy"
-                        decoding="async"
                       />
                     )}
                     <div className="sg-hero-scrim" />
@@ -310,9 +317,13 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
                   </div>
                 ) : banner.animationType === "FLOATING_PRODUCTS" ? (
                   <div className="sg-hero-showcase-box">
-                    <img
+                    <OptimizedImage
                       src={floatingPhoto.image}
                       alt={floatingPhoto.label}
+                      preset="banner"
+                      width={960}
+                      height={380}
+                      priority={idx === 0}
                       className="sg-hero-media-cover"
                     />
                     <div className="sg-hero-copy-dark">
@@ -329,7 +340,7 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
                     <div className="sg-hero-collection-cards">
                       {BANNER_ASSETS.newCollection.slice(0, 3).map((src, i) => (
                         <span key={i} className="sg-hero-model-card">
-                          <img src={src} alt="New collection apparel" />
+                          <OptimizedImage src={src} alt="New collection apparel" preset="thumbnail" width={140} height={180} priority={idx === 0 && i === 0} />
                         </span>
                       ))}
                     </div>
@@ -339,7 +350,7 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
                     <div className="sg-hero-trending-pair">
                       {trendingPair.map((card) => (
                         <span key={card.label} className="sg-hero-trending-card">
-                          <img src={card.image} alt={card.label} />
+                          <OptimizedImage src={card.image} alt={card.label} preset="thumbnail" width={140} height={180} />
                           <span className="sg-hero-trending-caption">{card.label}</span>
                         </span>
                       ))}
@@ -351,9 +362,13 @@ export const PromotionalCarousel = React.memo(function PromotionalCarousel({
                   </div>
                 ) : (
                   <div className="sg-hero-video-box">
-                    <img
+                    <OptimizedImage
                       src={BANNER_ASSETS.fabricToFashion.poster}
                       alt={banner.title}
+                      preset="banner"
+                      width={960}
+                      height={380}
+                      priority={idx === 0}
                       className="sg-hero-media-cover"
                     />
                     <div className="sg-hero-scrim" />
@@ -425,7 +440,7 @@ function CreatorMarqueeRow({
               onClick={() => onPressCreator(creator)}
               className="sg-creator-card"
             >
-              {img ? <img src={img} alt={title} loading="lazy" /> : null}
+              {img ? <OptimizedImage src={img} alt={title} preset="productCard" width={280} height={360} /> : null}
               <span className="sg-creator-overlay">
                 <strong className="sg-creator-name">{title}</strong>
                 <span className="sg-creator-pill">

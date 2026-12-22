@@ -6,6 +6,7 @@ import { realtime } from "@/services/realtime.service";
 
 export interface AppNotification {
   id: string;
+  type?: string | null;
   title: string;
   body: string;
   readAt: string | null;

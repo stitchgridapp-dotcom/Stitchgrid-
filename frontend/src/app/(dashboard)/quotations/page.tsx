@@ -9,6 +9,7 @@ import { Button } from "@/components/common/Button";
 import { Modal } from "@/components/common/Modal";
 import { marketplaceService } from "@/services/marketplace.service";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { useNotifications } from "@/hooks/useNotifications";
 import { BuyerMobileOffersView } from "@/components/rfq/BuyerMobileOffersView";
 import { SupplierMobileOffersView } from "@/components/supplier/SupplierMobileOffersView";
 
@@ -35,6 +36,7 @@ function QuotationsContent() {
   const searchParams = useSearchParams();
   const rfqIdParam = searchParams.get("rfqId") || "";
   const { membership } = useAuth();
+  const { notifications, markRead } = useNotifications();
 
   const [rfqTitle, setRfqTitle] = useState("");
   const [rfqTargetQuantity, setRfqTargetQuantity] = useState(0);
@@ -58,6 +60,13 @@ function QuotationsContent() {
   const [quoteSampleLeadDays, setQuoteSampleLeadDays] = useState("7");
   const [quoteMoq, setQuoteMoq] = useState("300");
   const [submittingQuote, setSubmittingQuote] = useState(false);
+
+  useEffect(() => {
+    if (membership?.role === "SUPPLIER") return;
+    notifications.filter((n) => !n.readAt && /quotation|quote|offer/i.test(`${n.type || ""} ${n.title || ""} ${n.body || ""}`)).forEach((n) => {
+      void markRead(n.id).catch((error) => console.error("Failed to acknowledge offer notification:", error));
+    });
+  }, [membership?.role, notifications, markRead]);
 
   const isBuyer = membership?.role !== "SUPPLIER";
   const isSupplier = membership?.role === "SUPPLIER";

@@ -5,6 +5,7 @@ import { api } from "@/services/api";
 import { computePriceInfo, resolveMediaUrl, type MarketplaceProduct } from "./homeConfig";
 import { BuyerMobileHeader } from "./BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "./BuyerMobileBottomNav";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import type { PdpReview } from "./ProductDetailModals";
 
 export type StorefrontTab = "Overview" | "Products" | "Capabilities" | "Factory" | "Reviews";
@@ -297,10 +298,13 @@ export default function SupplierStorefrontModal({
         <section className="mx-4 mt-3 overflow-hidden rounded-[20px] border border-[#E9DCCB] bg-white shadow-sm">
           <div className="relative h-40 w-full bg-[#F8E0C8]">
             {coverUrl ? (
-              <img
+              <OptimizedImage
                 src={coverUrl}
                 alt={`${orgName} factory banner`}
-                className="h-full w-full object-cover"
+                preset="banner"
+                fill
+                priority
+                className="object-cover"
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[#A66B08]">
@@ -314,7 +318,7 @@ export default function SupplierStorefrontModal({
             <div className="flex items-start gap-3">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E9DCCB] bg-white shadow-sm">
                 {logoUrl ? (
-                  <img src={logoUrl} alt={`${orgName} logo`} className="h-full w-full object-contain p-1" />
+                  <OptimizedImage src={logoUrl} alt={`${orgName} logo`} preset="logo" width={96} height={96} priority className="h-full w-full object-contain p-1" />
                 ) : (
                   <span className="text-[18px] font-extrabold text-[#D68B0E]">
                     {orgName.slice(0, 2).toUpperCase()}
@@ -532,13 +536,13 @@ export default function SupplierStorefrontModal({
                     className="mt-2.5 block w-full text-left"
                   >
                     {trendy.imageUrl && (
-                      <div className="h-44 w-full overflow-hidden rounded-[14px] bg-[#FDFCF8]">
-                        <img
+                      <div className="relative h-44 w-full overflow-hidden rounded-[14px] bg-[#FDFCF8]">
+                        <OptimizedImage
                           src={resolveMediaUrl(trendy.imageUrl)}
                           alt={trendy.name || "Featured Collection"}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover"
+                          preset="productCard"
+                          fill
+                          className="object-cover"
                         />
                       </div>
                     )}
@@ -581,14 +585,15 @@ export default function SupplierStorefrontModal({
                           }}
                           className="flex flex-col overflow-hidden rounded-[16px] border border-[#E9DCCB] bg-white text-left shadow-sm"
                         >
-                          <div className="aspect-square w-full bg-[#FDFCF8] p-2">
+                          <div className="relative aspect-square w-full bg-[#FDFCF8] p-2">
                             {photo ? (
-                              <img
+                              <OptimizedImage
                                 src={photo}
                                 alt={p.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-contain"
+                                preset="productCard"
+                                fill
+                                className="object-contain p-2"
+                                fallbackIcon="checkroom"
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center text-[#D68B0E]">
@@ -668,14 +673,15 @@ export default function SupplierStorefrontModal({
                         }}
                         className="flex flex-col overflow-hidden rounded-[16px] border border-[#E9DCCB] bg-white text-left shadow-sm"
                       >
-                        <div className="aspect-square w-full bg-[#FDFCF8] p-2">
+                        <div className="relative aspect-square w-full bg-[#FDFCF8] p-2">
                           {photo ? (
-                            <img
+                            <OptimizedImage
                               src={photo}
                               alt={p.name}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-contain"
+                              preset="productCard"
+                              fill
+                              className="object-contain p-2"
+                              fallbackIcon="checkroom"
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-[#D68B0E]">
@@ -741,14 +747,14 @@ export default function SupplierStorefrontModal({
                         key={cat.id || idx}
                         className="overflow-hidden rounded-[16px] border border-[#E9DCCB] bg-white shadow-sm"
                       >
-                        <div className="flex h-32 w-full items-center justify-center bg-[#FDFCF8] p-2">
+                        <div className="relative flex h-32 w-full items-center justify-center bg-[#FDFCF8] p-2">
                           {cat.imageUrl ? (
-                            <img
+                            <OptimizedImage
                               src={resolveMediaUrl(cat.imageUrl)}
                               alt={cat.category}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-full w-full object-contain"
+                              preset="category"
+                              fill
+                              className="object-contain p-2"
                             />
                           ) : (
                             <span className="material-symbols-outlined text-[30px] text-[#D68B0E]">
@@ -876,14 +882,14 @@ export default function SupplierStorefrontModal({
                   {factoryPhotos.map((m) => (
                     <div
                       key={m.id}
-                      className="h-32 overflow-hidden rounded-[14px] border border-[#E9DCCB] bg-white"
+                      className="relative h-32 overflow-hidden rounded-[14px] border border-[#E9DCCB] bg-white"
                     >
-                      <img
+                      <OptimizedImage
                         src={resolveMediaUrl(m.url)}
                         alt="Supplier factory facility"
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
+                        preset="productCard"
+                        fill
+                        className="object-cover"
                       />
                     </div>
                   ))}

@@ -72,10 +72,16 @@ export default function BuyerNotificationsPage() {
     }
   }, [router]);
 
-  const { notifications, unreadCount, loading, refresh, markRead, clearAll } = useNotifications();
+  const { notifications, unreadCount, loading, refresh, markRead, markAllRead, clearAll } = useNotifications();
   const [busy, setBusy] = useState<"read" | "clear" | "">("");
   const [error, setError] = useState("");
 
+  // Visiting the notifications inbox acknowledges unread alerts; each notification remains available.
+  useEffect(() => {
+    if (!loading && unreadCount > 0) {
+      void markAllRead().catch((e) => setError(e instanceof Error ? e.message : "Unable to mark notifications as read."));
+    }
+  }, [loading, unreadCount, markAllRead]);
 
   const handleMarkAllRead = async () => {
     if (!unreadCount || busy) return;

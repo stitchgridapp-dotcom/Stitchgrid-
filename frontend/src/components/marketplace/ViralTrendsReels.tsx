@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/services/api";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import { ArrowLeft, Volume2, VolumeX, Heart, Send, MoreHorizontal, ShoppingBag, BadgeCheck } from "lucide-react";
 
 type ReelProduct = {
@@ -48,6 +49,16 @@ export default function ViralTrendsReels() {
   const [moreMenuReel, setMoreMenuReel] = useState<string | null>(null);
   const [shopNotice, setShopNotice] = useState("");
   const viewerListRef = useRef<HTMLDivElement | null>(null);
+  const viewerHistoryPushedRef = useRef(false);
+
+  const closeViewer = useCallback(() => {
+    if (viewerHistoryPushedRef.current && typeof window !== "undefined" && window.history.state?.sgReelViewer === true) {
+      window.history.back();
+      return;
+    }
+    viewerHistoryPushedRef.current = false;
+    setViewerOpen(false);
+  }, []);
 
 
   const track = useCallback(async (reelId: string, eventType: "IMPRESSION" | "VIEW" | "CLICK", watchSeconds = 0) => {
@@ -117,7 +128,9 @@ export default function ViralTrendsReels() {
     if (!viewerOpen) return;
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = oldOverflow; };
+    const handlePopState = () => { viewerHistoryPushedRef.current = false; setViewerOpen(false); };
+    window.addEventListener("popstate", handlePopState);
+    return () => { document.body.style.overflow = oldOverflow; window.removeEventListener("popstate", handlePopState); };
   }, [viewerOpen]);
 
   useEffect(() => {
@@ -141,6 +154,10 @@ export default function ViralTrendsReels() {
   };
 
   const openViewerAt = (index: number) => {
+    if (typeof window !== "undefined" && !viewerHistoryPushedRef.current) {
+      window.history.pushState({ ...(window.history.state || {}), sgReelViewer: true }, "", window.location.href);
+      viewerHistoryPushedRef.current = true;
+    }
     setViewerIndex(index);
     setMuted(true);
     setViewerOpen(true);
@@ -260,7 +277,7 @@ export default function ViralTrendsReels() {
                 <div className="sg-viral-card-bottom">
                   <strong>{reel.title}</strong>
                   <span className="sg-viral-supplier">
-                    {logo ? <img src={logo} alt="" /> : <span className="sg-viral-logo-fallback">S</span>}
+                    {logo ? <OptimizedImage src={logo} alt={reel.organization.name} preset="avatar" width={24} height={24} /> : <span className="sg-viral-logo-fallback">S</span>}
                     {reel.products?.length ? `${reel.products.length} looks · ` : ""}{reel.organization.name}
                   </span>
                   <button type="button" className="sg-viral-shop" onClick={(event) => { event.stopPropagation(); openSupplier(reel); }}>
@@ -297,7 +314,7 @@ export default function ViralTrendsReels() {
       {viewerOpen && (
         <div className="sg-viral-viewer" role="dialog" aria-modal="true" aria-label="Supplier reels">
 
-          <header className="sg-viral-viewer-header"><button type="button" aria-label="Close reels" onClick={() => setViewerOpen(false)}><ArrowLeft size={23}/></button><strong>STITCH<span>GRID</span></strong><button type="button" aria-label="Toggle sound" onClick={() => setMuted((value) => !value)}>{muted ? <VolumeX size={21}/> : <Volume2 size={21}/>}</button></header>
+          <header className="sg-viral-viewer-header"><button type="button" aria-label="Close reels" onClick={closeViewer}><ArrowLeft size={23}/></button><strong>STITCH<span>GRID</span></strong><button type="button" aria-label="Toggle sound" onClick={() => setMuted((value) => !value)}>{muted ? <VolumeX size={21}/> : <Volume2 size={21}/>}</button></header>
           <div className="sg-viral-viewer-list" ref={viewerListRef} onScroll={(event) => {
             const node = event.currentTarget;
             const next = Math.round(node.scrollTop / node.clientHeight);
@@ -320,7 +337,7 @@ export default function ViralTrendsReels() {
                 {shopNotice && <div className="sg-viral-shop-notice" role="status">{shopNotice}<button type="button" onClick={() => setShopNotice("")}>×</button></div>}
                 <div className="sg-viral-viewer-info">
                   <button className="sg-viral-viewer-name" type="button" onClick={() => setShopNotice("Open a linked product to view the supplier storefront.")}> 
-                    {reel.organization.businessMedia?.[0]?.url ? <img src={reel.organization.businessMedia[0].url} alt="" /> : <span className="sg-viral-viewer-avatar">S</span>}
+                    {reel.organization.businessMedia?.[0]?.url ? <OptimizedImage src={reel.organization.businessMedia[0].url} alt={reel.organization.name} preset="avatar" width={34} height={34} /> : <span className="sg-viral-viewer-avatar">S</span>}
                     <span>{reel.organization.name}</span>{reel.organization.verificationStatus === "APPROVED" && <b><BadgeCheck size={15}/></b>}
                   </button>
                   <strong className="sg-viral-viewer-category">{reel.products?.find(item => item.catalogItem)?.catalogItem?.itemType || reel.organization.businessType || "Supplier story"}</strong>

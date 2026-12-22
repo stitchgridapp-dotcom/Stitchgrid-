@@ -7,6 +7,7 @@ import { isMobileWebViewport } from "@/services/buyerCheckout.service";
 import { computePriceInfo, readGuestWishlistIds, resolveMediaUrl, writeGuestWishlistIds, type MarketplaceProduct } from "@/components/marketplace/homeConfig";
 import { BuyerMobileHeader } from "@/components/marketplace/BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "@/components/marketplace/BuyerMobileBottomNav";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 
 type WishlistProduct = MarketplaceProduct & { supplierProfile?: { organization?: { name?: string | null; city?: string | null; country?: string | null; verificationStatus?: string | null } | null } | null };
 type SortKey = "recent" | "name" | "price-low" | "price-high";
@@ -150,7 +151,7 @@ export default function BuyerWishlistPage() {
               const detailUrl = "/buyer/products/" + encodeURIComponent(product.id) + (guestMode ? "?guest=1" : "");
               return <article className="sg-wishlist-card" key={product.id}>
                 <button type="button" className="sg-wishlist-photo" onClick={() => router.push(detailUrl)} aria-label={"View " + product.name}>
-                  {photo ? <img src={photo} alt={product.name}/> : <span className="material-symbols-outlined">image</span>}
+                  {photo ? <OptimizedImage src={photo} alt={product.name} preset="productCard" width={240} height={240} fallbackIcon="image" /> : <span className="material-symbols-outlined">image</span>}
                 </button>
                 <button type="button" className="sg-wishlist-heart" onClick={() => void removeItem(product.id)} disabled={removingId === product.id} aria-label={"Remove " + product.name + " from wishlist"}>
                   {removingId === product.id ? <span className="sg-wishlist-heart-loader"/> : <Icon name="heart" size={23} filled/>}

@@ -18,6 +18,7 @@ import {
   type ProductOffer,
 } from "./homeConfig";
 import { BuyerMobileHeader } from "./BuyerMobileHeader";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import {
   formatMoney,
   pluralizeUnit,
@@ -1093,7 +1094,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                 >
                   {galleryImages.map((src, index) => (
                     <div key={`${src}-${index}`} className="sg-pdp-gallery-slide">
-                      <img src={src} alt={`${product.name} view ${index + 1}`} />
+                      <OptimizedImage src={src} alt={`${product.name} view ${index + 1}`} preset="productDetail" width={800} height={800} priority={index === 0} />
                     </div>
                   ))}
                 </div>
@@ -1160,7 +1161,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                     onClick={() => handleSelectThumb(index)}
                     aria-label={`View image ${index + 1}`}
                   >
-                    <img src={src} alt={`${product.name} thumbnail ${index + 1}`} loading="lazy" decoding="async" />
+                    <OptimizedImage src={src} alt={`${product.name} thumbnail ${index + 1}`} preset="thumbnail" width={112} height={112} />
                   </button>
                 ))}
               </div>
@@ -1299,7 +1300,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
             >
               <span className="sg-pdp-supplier-mark">
                 {companyLogo ? (
-                  <img src={resolveMediaUrl(companyLogo.url)} alt={org?.name || "Supplier"} />
+                  <OptimizedImage src={resolveMediaUrl(companyLogo.url)} alt={org?.name || "Supplier"} preset="logo" width={80} height={80} />
                 ) : (
                   <span className="material-symbols-outlined">storefront</span>
                 )}
@@ -1559,7 +1560,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
               <div className="sg-pdp-company-top">
                 <div className="sg-pdp-company-logo">
                   {companyLogo ? (
-                    <img src={resolveMediaUrl(companyLogo.url)} alt={org?.name || "Supplier"} />
+                    <OptimizedImage src={resolveMediaUrl(companyLogo.url)} alt={org?.name || "Supplier"} preset="logo" width={112} height={112} />
                   ) : (
                     <span className="material-symbols-outlined" style={{ fontSize: 30 }}>
                       factory
@@ -1642,10 +1643,12 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                   <div key={`a1-row-${rIdx}`} className="sg-pdp-a1-row">
                     {row.images.map((photoUrl, cIdx) => (
                       <div key={`a1-tile-${rIdx}-${cIdx}`} className={`sg-pdp-a1-cell ${row.type}`}>
-                        <img
+                        <OptimizedImage
                           src={resolveMediaUrl(photoUrl)}
                           alt={`${product.name} feature ${rIdx + 1}`}
-                          loading="lazy"
+                          preset="productDetail"
+                          width={720}
+                          height={720}
                         />
                       </div>
                     ))}
@@ -1679,10 +1682,12 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                             {isVideo ? (
                               <video src={resolveMediaUrl(photo.url)} muted playsInline />
                             ) : (
-                              <img
+                              <OptimizedImage
                                 src={resolveMediaUrl(photo.url)}
                                 alt="Factory production environment"
-                                loading="lazy"
+                                preset="productCard"
+                                width={400}
+                                height={300}
                               />
                             )}
                           </button>
@@ -1719,7 +1724,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                         >
                           <div className="sg-pdp-mini-img">
                             {img ? (
-                              <img src={img} alt={rel.name} loading="lazy" />
+                              <OptimizedImage src={img} alt={rel.name} preset="productCard" width={240} height={240} fallbackIcon="image" />
                             ) : (
                               <span className="material-symbols-outlined">image</span>
                             )}
@@ -1780,7 +1785,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                       >
                         <div className="sg-pdp-mini-img">
                           {img ? (
-                            <img src={img} alt={vp.name} loading="lazy" />
+                            <OptimizedImage src={img} alt={vp.name} preset="productCard" width={240} height={240} fallbackIcon="image" />
                           ) : (
                             <span className="material-symbols-outlined">image</span>
                           )}
@@ -1966,7 +1971,7 @@ export default function BuyerProductDetailsPage({ productId }: { productId: stri
                         }}
                       >
                         <div className="sg-cart-thumb">
-                          {img ? <img src={img} alt={p.name} /> : null}
+                          {img ? <OptimizedImage src={img} alt={p.name} preset="thumbnail" width={96} height={96} /> : null}
                         </div>
                         <div className="sg-cart-item-body">
                           <div className="sg-cart-item-top">

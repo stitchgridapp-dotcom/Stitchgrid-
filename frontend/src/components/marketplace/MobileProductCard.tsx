@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import {
   computeHighlightBadge,
   computePriceInfo,
@@ -34,14 +35,14 @@ export const MobileProductCard = React.memo(function MobileProductCard({
     <article className="sg-product-card" onClick={() => onOpen(product)}>
       <div className="sg-product-img-box">
         {img ? (
-          <img
+          <OptimizedImage
             src={img}
             alt={product.name}
-            width={200}
-            height={240}
-            loading={index < 4 ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={index < 2 ? "high" : undefined}
+            preset="productCard"
+            width={240}
+            height={288}
+            priority={index < 2}
+            fallbackIcon="checkroom"
           />
         ) : (
           <div className="sg-product-img-fallback">

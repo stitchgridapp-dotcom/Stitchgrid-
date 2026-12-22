@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/services/api";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 import {
   buildVariantLineTitle,
   calculateCartSummary,
@@ -449,10 +450,14 @@ export default function BuyerCartPage() {
                         aria-label={`View ${p.name}`}
                       >
                         {photo ? (
-                          <img
+                          <OptimizedImage
                             src={photo}
                             alt={p.name}
+                            preset="thumbnail"
+                            width={140}
+                            height={140}
                             className="h-full w-full object-contain"
+                            fallbackIcon="checkroom"
                           />
                         ) : (
                           <span className="material-symbols-outlined text-[32px] text-[#8F877D]">
@@ -732,7 +737,7 @@ export default function BuyerCartPage() {
                         aria-label={`View ${p.name}`}
                       >
                         {photo ? (
-                          <img src={photo} alt={p.name} />
+                          <OptimizedImage src={photo} alt={p.name} preset="productCard" width={240} height={240} fallbackIcon="checkroom" />
                         ) : (
                           <span className="material-symbols-outlined" style={{ fontSize: 32, color: "#9CA3AF" }}>
                             checkroom
@@ -943,11 +948,14 @@ export default function BuyerCartPage() {
               <div className="sg-pdp-variant-product">
                 <div className="sg-pdp-variant-thumb">
                   {editRow.catalogItem.imageUrl || editRow.catalogItem.images?.[0]?.imageUrl ? (
-                    <img
+                    <OptimizedImage
                       src={resolveCartImageUrl(
                         editRow.catalogItem.imageUrl || editRow.catalogItem.images?.[0]?.imageUrl
                       )}
                       alt={editRow.catalogItem.name}
+                      preset="thumbnail"
+                      width={96}
+                      height={96}
                     />
                   ) : (
                     <span className="material-symbols-outlined">image</span>
@@ -1078,7 +1086,7 @@ export default function BuyerCartPage() {
                         }}
                       >
                         <div className="sg-cart-thumb">
-                          {img ? <img src={img} alt={p.name} /> : null}
+                          {img ? <OptimizedImage src={img} alt={p.name} preset="thumbnail" width={96} height={96} /> : null}
                         </div>
                         <div className="sg-cart-item-body">
                           <div className="sg-cart-item-top">

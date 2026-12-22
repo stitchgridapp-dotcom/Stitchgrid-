@@ -16,6 +16,7 @@ import {
   type MarketplaceProduct,
 } from "./homeConfig";
 import { BuyerMobileHeader } from "./BuyerMobileHeader";
+import { OptimizedImage } from "@/components/common/OptimizedImage";
 
 const CartDrawerModal = dynamic(
   () => import("./HomeModals").then((m) => m.CartDrawerModal),
@@ -749,7 +750,7 @@ export default function BuyerCategoriesPage() {
           </span>
           {tileImage && (
             <span className="sg-seg-img-wrap">
-              <img src={tileImage} alt={item.label} loading="lazy" />
+              <OptimizedImage src={tileImage} alt={item.label} preset="category" width={96} height={96} />
             </span>
           )}
         </button>
@@ -784,7 +785,7 @@ export default function BuyerCategoriesPage() {
         >
           <span className="sg-grid3-img-box">
             {tileImage ? (
-              <img src={tileImage} alt={item.label} loading="lazy" />
+              <OptimizedImage src={tileImage} alt={item.label} preset="category" width={120} height={120} />
             ) : (
               <span className="material-symbols-outlined">
                 {item.icon || "category"}
@@ -805,7 +806,7 @@ export default function BuyerCategoriesPage() {
       >
         <span className="sg-grid4-img-box">
           {tileImage ? (
-            <img src={tileImage} alt={item.label} loading="lazy" />
+            <OptimizedImage src={tileImage} alt={item.label} preset="category" width={96} height={96} />
           ) : (
             <span className="sg-grid4-icon-inner">
               <span className="material-symbols-outlined">
@@ -963,7 +964,7 @@ export default function BuyerCategoriesPage() {
                     }`}
                   >
                     {tab.sidebarImage ? (
-                      <img src={tab.sidebarImage} alt={tab.sidebarLabel} />
+                      <OptimizedImage src={tab.sidebarImage} alt={tab.sidebarLabel} preset="thumbnail" width={64} height={64} />
                     ) : isForYou ? (
                       <svg viewBox="0 0 24 24" className="sg-sb-bag-svg" aria-hidden="true">
                         <path
@@ -1239,7 +1240,7 @@ export default function BuyerCategoriesPage() {
                         }}
                       >
                         <div className="sg-cart-thumb">
-                          {img ? <img src={img} alt={p.name} /> : null}
+                          {img ? <OptimizedImage src={img} alt={p.name} preset="thumbnail" width={96} height={96} /> : null}
                         </div>
                         <div className="sg-cart-item-body">
                           <div className="sg-cart-item-top">
