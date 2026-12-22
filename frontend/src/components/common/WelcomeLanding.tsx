@@ -71,6 +71,9 @@ export default function WelcomeLanding() {
   const router = useRouter();
 
   useEffect(() => {
+    // On mobile web, keep the welcome screen visible until the user chooses
+    // Continue, Sign in, or Register. Do not auto-navigate after session restore.
+    if (isMobileWebViewport()) return;
     if (!localStorage.getItem("sg_token")) return;
 
     const routeByRole = (roleValue?: string | null) => {
