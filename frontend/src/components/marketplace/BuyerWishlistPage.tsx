@@ -8,6 +8,7 @@ import { computePriceInfo, readGuestWishlistIds, resolveMediaUrl, writeGuestWish
 import { BuyerMobileHeader } from "@/components/marketplace/BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "@/components/marketplace/BuyerMobileBottomNav";
 import { OptimizedImage } from "@/components/common/OptimizedImage";
+import { ProductGridSkeleton } from "@/components/common/Skeleton";
 
 type WishlistProduct = MarketplaceProduct & { supplierProfile?: { organization?: { name?: string | null; city?: string | null; country?: string | null; verificationStatus?: string | null } | null } | null };
 type SortKey = "recent" | "name" | "price-low" | "price-high";
@@ -138,7 +139,7 @@ export default function BuyerWishlistPage() {
             </div>}
           </div>
         </div>
-        {loading ? <div className="sg-wishlist-loading"><span className="sg-wishlist-spinner"/><span>Loading wishlist...</span></div> :
+        {loading ? <ProductGridSkeleton count={6} /> :
           error ? <div className="sg-wishlist-state"><p>{error}</p><button type="button" onClick={() => void loadWishlist()}>Try again</button></div> :
           sortedItems.length ? <div className="sg-wishlist-grid">
             {sortedItems.map((product) => {

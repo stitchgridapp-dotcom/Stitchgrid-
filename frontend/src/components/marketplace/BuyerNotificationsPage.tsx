@@ -7,6 +7,7 @@ import { useNotifications, type AppNotification } from "@/hooks/useNotifications
 import { isMobileWebViewport, readBuyerAuthScope } from "@/services/buyerCheckout.service";
 import { BuyerMobileHeader } from "@/components/marketplace/BuyerMobileHeader";
 import { BuyerMobileBottomNav } from "@/components/marketplace/BuyerMobileBottomNav";
+import { ListSkeleton } from "@/components/common/Skeleton";
 
 function formatNotificationDate(value: string) {
   const date = new Date(value);
@@ -142,7 +143,7 @@ export default function BuyerNotificationsPage() {
           {error && <div className="sg-notifications-error" role="alert">{error}<button type="button" onClick={() => setError("")}>Dismiss</button></div>}
 
           {loading ? (
-            <div className="sg-notifications-loading"><span /><span /><span /></div>
+            <ListSkeleton count={5} />
           ) : notifications.length ? (
             <div className="sg-notifications-list">
               {notifications.map((item) => {
