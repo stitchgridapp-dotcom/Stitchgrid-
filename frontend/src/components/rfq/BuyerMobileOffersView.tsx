@@ -793,9 +793,9 @@ export function BuyerMobileOffersView({ organizationId }: Props) {
           <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-6 space-y-3.5">
             {/* Supplier Header Card */}
             <div className="flex items-center gap-2.5">
-              {getSupplierImage(detailQuote) ? (
+              {getSupplierImages(detailQuote)[0] ? (
                 <img
-                  src={getSupplierImage(detailQuote)}
+                  src={getSupplierImages(detailQuote)[0]}
                   alt={detailQuote.supplier?.name || "Supplier"}
                   className="w-20 h-[58px] rounded-[10px] bg-[#E9DCCB] object-cover shrink-0"
                 />
